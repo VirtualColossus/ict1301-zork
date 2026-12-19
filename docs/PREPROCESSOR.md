@@ -81,8 +81,8 @@ decimal. `--abbrevs N` changes the number (up to 240, using FD nn for 140 onward
 | `#3` | `No.3` | |
 | `>` prompt, `<` | `*` | |
 
-If Roger can confirm what the five unknown upper-case positions (0, 1, 11, `*`, `&`) print,
-change the tables at the top of `flexo.js` and rebuild.
+If it can be confirmed what the five unknown upper-case positions (0, 1, 11, `*`, `&`) print,
+then the tables at the top of `flexo.js` can be changed and rebuilt.
 
 Six dictionary words cannot be typed (`"`, `fcd#` and four `#` debugging commands).
 
