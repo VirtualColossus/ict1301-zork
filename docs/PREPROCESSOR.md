@@ -41,7 +41,7 @@ follow it, to word 35699. The reserved bands are untouched.
 | Copy of dynamic memory (for RESTART) | 19250–22399 | 3,150 |
 | Flexowriter text | 22400–32165 | 9,766 |
 | String, abbreviation, dictionary, keyboard and character tables | 32170–35087 | 2,918 |
-| The interpreter's overlays | 35090–35699 | 596 |
+| The interpreter's five overlays (596 words, each starting on a fresh decade) | 35090–35699 | 610 |
 | Free | 35700–35999 | 300 |
 
 `out/zork1-flossie-report.md` lists every table, and `out/zork1-flossie-layout.json`
