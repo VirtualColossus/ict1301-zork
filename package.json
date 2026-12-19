@@ -1,0 +1,14 @@
+{
+  "name": "ict1301-zork1",
+  "version": "1.0.0",
+  "description": "ICT 1301 Zork I: Infocom's Zork I on the ICT 1301 (Virtual Flossie), through a Z-machine interpreter written in 1301 machine code",
+  "license": "MIT",
+  "private": true,
+  "author": "VirtualColossus",
+  "homepage": "https://ict1301.virtualcolossus.co.uk/zork",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node zork2flossie.js zork1.z3 --out out && node verify.js zork1.z3 out/zork1-flossie-store.csv out/zork1-flossie-layout.json && node asm/dist.js",
+    "test": "node asm/test-play.js --sim \"$FLOSSIE_SIM\" && node asm/test-tape.js --sim \"$FLOSSIE_SIM\" && node asm/test-cards.js --sim \"$FLOSSIE_SIM\""
+  }
+}

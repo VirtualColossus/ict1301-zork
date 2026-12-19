@@ -1,0 +1,26 @@
+# Test: type "Zork" on the Flexowriter, then read the first decade of the
+# Zork memory image from the drum and stop with its first word in B.
+# B should show 000003100077 (Z-machine version 3, release 119).
+0100 674101 004100   # wait for type out ready (indicator 67)
+0101 370120 380057   # B := shift upper, type out
+0102 674103 004102
+0103 370121 380057   # Z
+0104 674105 004104
+0105 370122 380057   # shift lower
+0106 674107 004106
+0107 370123 380057   # o
+0108 674109 004108
+0109 370124 380057   # r
+0110 674111 004110
+0111 370125 380057   # k
+0112 674113 004112
+0113 370126 380057   # new line
+0114 810200 010000   # drum -> IAS: 1 decade from decade 0000 to IAS 0200
+0115 370200 110000   # B := IAS 0200, stop
+0120 000000 0000B5
+0121 000000 000086
+0122 000000 0000BC
+0123 000000 000019
+0124 000000 000016
+0125 000000 000038
+0126 000000 000000

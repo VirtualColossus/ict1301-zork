@@ -1,0 +1,109 @@
+# ICT 1301 Zork I
+
+Infocom's **Zork I** running on the **ICT 1301**, a British computer announced in 1960
+and first delivered in 1962. It runs on [Virtual Flossie](https://ict1301.virtualcolossus.co.uk/),
+the simulation of the first 1301 delivered to a customer, through a Z-machine
+interpreter written in 1301 machine code. You play on Flossie's Flexowriter typewriter,
+the game loads from magnetic tape, and saved games go to magnetic tape.
+
+As far as we can find, the 1301 is the earliest computer design known to run any
+version of Zork. More about the project: <https://ict1301.virtualcolossus.co.uk/zork>
+
+```
+West of House
+You are standing in an open field west of a white house, with a boarded
+front door.
+There is a small mailbox here.
+
+*open mailbox
+Opening the small mailbox reveals a leaflet.
+```
+
+## Playing it
+
+The ready-made files are in [`dist/`](dist). In Virtual Flossie:
+
+1. Set the **Mill Switch** to **Hex**.
+2. Load `zork-tape.MTF` on **tape drive 1**, without a writing ring, and a **blank tape**
+   on drive 2 for saved games.
+3. Open the **Flexowriter** window.
+4. Put the **ZORKBOOT** cards (`zork-boot-cards.json`) in the card reader, set
+   **Manual Indicator 29** only, press **Initial Orders**, then **Start**.
+
+About 30 seconds later Zork types its opening. Type commands at the `*` prompt
+(Zork's `>`). Full operator instructions, including starting from the console
+without cards: [docs/INSTALL-TAPE.md](docs/INSTALL-TAPE.md).
+
+## What's here
+
+| Path | What it is |
+|---|---|
+| [`zork1.z3`](zork1.z3) | Zork I release 119, serial 880429, from Microsoft's [historicalsource/zork1](https://github.com/historicalsource/zork1) |
+| [`zork2flossie.js`](zork2flossie.js) | The preprocessor: turns the story file into the contents of Flossie's drums |
+| [`zmachine.js`](zmachine.js), [`flexo.js`](flexo.js) | Its story-file reader, and the Flexowriter character set, punctuation rules and text compression |
+| [`verify.js`](verify.js) | Checks the drum image against the story file, doing every lookup the interpreter will do |
+| [`asm/`](asm) | The interpreter in 1301 assembly (`*.asm`), the assembler (`asm1301.js`), the build (`build.js`, `mktape.js`, `mkcards.js`, `dist.js`) and the tests |
+| [`asm/zref.js`](asm/zref.js) | A reference Z-machine in JavaScript, running on the same drum image, that the 1301 is checked against |
+| [`headless/`](headless) | Runs Virtual Flossie's own code in Node, without a browser, for the tests |
+| [`dist/`](dist) | The installation tape, boot cards, store files and assembled listings |
+| [`docs/`](docs) | How it works (see below) |
+
+## Documentation
+
+- [Z-machine coverage](docs/Z-MACHINE.md): which parts of the Z-machine the interpreter
+  implements, what it leaves out, and its limits.
+- [The preprocessor](docs/PREPROCESSOR.md): the drum layout, how text is converted and
+  compressed, and the punctuation the Flexowriter can't type.
+- [Building the interpreter](docs/INTERPRETER-STAGES.md): the interpreter stage by stage,
+  from printing to saving games, with the IAS map and the tricks that make it fit in
+  2,000 words.
+- [Installing from tape](docs/INSTALL-TAPE.md): the tape, the loader, the boot cards and
+  the save tape.
+
+## Building
+
+Needs Node.js 18 or later; there are no other dependencies.
+
+```
+npm run build
+```
+
+This converts `zork1.z3` into the drum image (`out/`), verifies it, assembles the
+interpreter and writes everything in `dist/`. The build is repeatable: the same story
+file gives byte-for-byte the same tape.
+
+## Testing
+
+The tests run Virtual Flossie's own JavaScript headless, so they need a copy of the
+simulator's files (`computer.js`, `magtape.js`, `ias.js` and the rest) with magnetic
+tape writing:
+
+```
+FLOSSIE_SIM=/path/to/simulator npm test
+```
+
+| Test | Checks |
+|---|---|
+| `asm/test-play.js` | Plays moves on the simulated Flexowriter, and compares every Z-instruction the 1301 obeys, and every character it types, with the reference Z-machine |
+| `asm/test-tape.js` | Loads the game from the tape with the console bootstrap, then plays, saves and restores on tape |
+| `asm/test-cards.js` | Boots from the ZORKBOOT cards, as an operator would, then plays, saves and restores |
+| `asm/test-stage1.js`, `asm/test-stage2.js` | The print routine and the memory routines on their own |
+
+`asm/test-play.js --keys "open mailbox\ntake leaflet\n"` plays any moves you like.
+
+## Licence
+
+The interpreter, preprocessor, tools and documentation are released under the
+[MIT licence](LICENSE), copyright VirtualColossus.
+
+Zork I (`zork1.z3`, and the game text and data built from it in `dist/` and `out/`) is
+copyright Microsoft, released under the MIT licence: see [LICENSE-ZORK](LICENSE-ZORK).
+Zork is a registered trademark of Infocom, Inc.
+
+## Thanks
+
+Infocom, for Zork I and the Z-machine; Microsoft, for releasing Zork I under the MIT
+licence. Roger Holmes, for checking the 1301 hardware behaviour. Galdor Computing, for the
+Flexowriter interface and its tapes. The National Museum of Computing and the
+[ICT 1301 Resurrection Project](http://www.ict1301.co.uk/). The interpreter, preprocessor
+and tests were written with Claude (Anthropic).

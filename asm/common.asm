@@ -1,0 +1,10 @@
+; common.asm - constants shared by the interpreter's parts
+M1:     WORD 00000000000F
+M2:     WORD 0000000000FF
+M3:     WORD 000000000003
+M4:     WORD 00000000FFFF
+M7:     WORD 000000000007
+K1:     DEC  1
+K3:     DEC  3
+M5:     WORD 0000000FFFFF
+M6:     WORD 000000FFFFFF
