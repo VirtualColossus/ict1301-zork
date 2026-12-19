@@ -18,10 +18,10 @@ You need the simulator files from `flossie-magtape` (`magtape.js`, `computer.js`
    load its saved tape here instead; see below.)
 4. Open the **Flexowriter** window.
 
-## Booting: the ZORKBOOT cards
+## Booting: the ZORK1BOOT cards
 
-1. In the card drawer (drawer 1, with the other "direct to IAS" decks), choose
-   **ZORKBOOT** to put its three cards in the card reader.
+1. In the **Zork** card drawer, choose **ZORK1BOOT** to put its three cards in the
+   card reader.
 2. Set **Manual Indicator 29** (and no others).
 3. Press **Initial Orders**, then **Start**.
 
@@ -42,10 +42,14 @@ with 08 0001 or 09 0001 if either is wrong), then obey the entry order pair, a j
 to 0000. That is the same three-word bootstrap as below: read block 1 of the tape
 (the loader) into IAS 1820, wait for it, jump to it.
 
-To use the cards, add the ZORKBOOT entry from `dist/zork-boot-cards.json` to the
-simulator's `carddata.json`, where it appears in drawer 1 with the other direct-to-IAS
-decks (likewise ZORK2BOOT and ZORK3BOOT from `zork2-boot-cards.json` and
-`zork3-boot-cards.json`; the three decks hold the same bootstrap). `npm run build` makes the deck again.
+To use the cards, add the ZORK1BOOT entry from `dist/zork-boot-cards.json` to the
+simulator's `carddata.json`, where it appears in drawer 5, the Zork drawer (likewise
+ZORK2BOOT and ZORK3BOOT from `zork2-boot-cards.json` and `zork3-boot-cards.json`; the
+three decks hold the same bootstrap). The simulator's `js/drawer.js` lists the drawers,
+so "Zork" must be the sixth (a drawer's id is its position, counting from 0). Raise
+`DB_VERSION` there too whenever cards or drawers are added: browsers keep the cards in
+IndexedDB, and only an upgrade adds new ones for someone who has used the simulator
+before. `npm run build` makes the decks again.
 
 Why not the fast-read cards of section 8? Fast read is part of Initial Orders'
 normal mode, which stores everything on the drum and needs an entry word (E) to

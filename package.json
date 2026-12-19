@@ -16,10 +16,10 @@
   "scripts": {
     "build": "npm run build:zork1 && npm run build:zork2 && npm run build:zork3",
     "build:zork1": "node zork2flossie.js zork1.z3 --out out && node verify.js zork1.z3 out/zork1-flossie-store.csv out/zork1-flossie-layout.json && node asm/dist.js",
-    "build:zork2": "node zork2flossie.js zork2.z3 --out out && node verify.js zork2.z3 out/zork2-flossie-store.csv out/zork2-flossie-layout.json && ZGAME=zork2 node asm/dist.js",
-    "build:zork3": "node zork2flossie.js zork3.z3 --out out && node verify.js zork3.z3 out/zork3-flossie-store.csv out/zork3-flossie-layout.json && ZGAME=zork3 node asm/dist.js",
+    "build:zork2": "node zork2flossie.js zork2.z3 --out out && node verify.js zork2.z3 out/zork2-flossie-store.csv out/zork2-flossie-layout.json && node asm/dist.js --game zork2",
+    "build:zork3": "node zork2flossie.js zork3.z3 --out out && node verify.js zork3.z3 out/zork3-flossie-store.csv out/zork3-flossie-layout.json && node asm/dist.js --game zork3",
     "test": "node asm/test-play.js --sim \"$FLOSSIE_SIM\" && node asm/test-tape.js --sim \"$FLOSSIE_SIM\" && node asm/test-cards.js --sim \"$FLOSSIE_SIM\"",
-    "test:zork2": "ZGAME=zork2 node asm/test-play.js --sim \"$FLOSSIE_SIM\" && ZGAME=zork2 node asm/test-tape.js --sim \"$FLOSSIE_SIM\" && ZGAME=zork2 node asm/test-cards.js --sim \"$FLOSSIE_SIM\"",
-    "test:zork3": "ZGAME=zork3 node asm/test-play.js --sim \"$FLOSSIE_SIM\" && ZGAME=zork3 node asm/test-tape.js --sim \"$FLOSSIE_SIM\" && ZGAME=zork3 node asm/test-cards.js --sim \"$FLOSSIE_SIM\""
+    "test:zork2": "node asm/test-play.js --game zork2 --sim \"$FLOSSIE_SIM\" && node asm/test-tape.js --game zork2 --sim \"$FLOSSIE_SIM\" && node asm/test-cards.js --game zork2 --sim \"$FLOSSIE_SIM\"",
+    "test:zork3": "node asm/test-play.js --game zork3 --sim \"$FLOSSIE_SIM\" && node asm/test-tape.js --game zork3 --sim \"$FLOSSIE_SIM\" && node asm/test-cards.js --game zork3 --sim \"$FLOSSIE_SIM\""
   }
 }

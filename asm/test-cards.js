@@ -4,9 +4,9 @@
  *
  *   node test-cards.js --sim /path/to/simulator [--zf ..] [--keys "open mailbox\n..."]
  *
- * Loads zork-tape.MTF on deck 1 and a blank tape on deck 2, puts the three
- * ZORKBOOT cards in the card reader, sets Manual Indicator 29 and the Mill Switch
- * to Hex, presses Initial Orders and Start, types the moves on the Flexowriter,
+ * Loads the game's tape on deck 1 and a blank tape on deck 2, puts its three
+ * boot cards (ZORK1BOOT, ZORK2BOOT or ZORK3BOOT) in the card reader, sets
+ * Manual Indicator 29 and the Mill Switch to Hex, presses Initial Orders and Start, types the moves on the Flexowriter,
  * and checks the output against the reference Z-machine.
  */
 'use strict';

@@ -3,7 +3,7 @@
  * dist - build everything an operator needs into dist/:
  *
  *   zork-tape.MTF         the installation tape (deck 1)
- *   zork-boot-cards.json  the ZORKBOOT card deck, for carddata.json
+ *   zork-boot-cards.json  the ZORK1BOOT card deck, for carddata.json
  *   zork-store.csv        the drums and IAS ready to run, for the Store Viewer import
  *   zork-boot.csv         just the console bootstrap and CR1, for the Store Viewer import
  *   zork.txt              the interpreter's IAS words, each with its source line

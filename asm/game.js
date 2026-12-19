@@ -7,7 +7,7 @@
 'use strict';
 const path = require('path');
 const GAMES = {
-  zork1: { title: 'Zork I', prefix: 'zork', card: 'ZORKBOOT', keys: {
+  zork1: { title: 'Zork I', prefix: 'zork', card: 'ZORK1BOOT', keys: {
     play: 'open mailbox\ntake leaflet\nread leaflet\nnorth\neast\nopen window\nenter house\nwest\ntake lamp\n',
     tape: 'open mailbox\ntake leaflet\nsave\nnorth\ndrop leaflet\nrestore\nlook\ninventory\nrestart\ny\ninventory\n',
     cards: 'open mailbox\ntake leaflet\nsave\nnorth\nrestore\ninventory\n' } },

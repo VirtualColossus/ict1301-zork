@@ -34,12 +34,12 @@ function makeCards() {
   for (const c of [leader, program, trailer]) if (c.length !== 80) throw new Error('card is not 80 columns');
   return {
     progname: G.card,
-    drawerid: 1,
+    drawerid: 5,   // Virtual Flossie's Zork card drawer (the sixth in js/drawer.js, counting from 0)
     desc: `${G.title}: boot from magnetic tape (deck 1)`,
     instr: '<b>Before loading</b><br>Mill Switch to Hex.<br>Deck 1: ' + G.file('-tape.MTF') + ', no writing ring; leave it there while you play (RESTART reloads from it).<br>' +
       'Deck 2: a blank tape (for saved games).<br>Open the Flexowriter.<br><br>' +
       '<b>Loading</b><br>Set Manual Indicator 29 (only).<br>Press Initial Orders, then Start.<br>' +
-      'The cards put the tape bootstrap in IAS 0000-0002 and start it; the tape runs for about 30 seconds, then ' + (G.name === 'zork1' ? 'Zork' : G.title) + ' types its opening.',
+      'The cards put the tape bootstrap in IAS 0000-0002 and start it; the tape runs for about 25 seconds, then ' + (G.name === 'zork1' ? 'Zork' : G.title) + ' types its opening.',
     cards: [leader, program, trailer],
   };
 }
