@@ -1,11 +1,15 @@
 {
-  "name": "ict1301-zork1",
+  "name": "ict1301-zork",
   "version": "1.0.0",
   "description": "ICT 1301 Zork: Infocom's Zork I, II and III on the ICT 1301 (Virtual Flossie), through a Z-machine interpreter written in 1301 machine code",
   "license": "MIT",
   "private": true,
   "author": "VirtualColossus",
   "homepage": "https://ict1301.virtualcolossus.co.uk/zork",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/VirtualColossus/ict1301-zork.git"
+  },
   "engines": {
     "node": ">=18"
   },

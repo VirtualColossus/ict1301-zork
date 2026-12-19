@@ -1,11 +1,11 @@
-# ICT 1301 Zork I
+# ICT 1301 Zork
 
-Infocom's **Zork I** running on the **ICT 1301**, a British computer announced in 1960
+Infocom's **Zork I, II and III** running on the **ICT 1301**, a British computer announced in 1960
 and first delivered in 1962. It runs on [Virtual Flossie](https://ict1301.virtualcolossus.co.uk/),
 the simulation of the first 1301 delivered to a customer, through a Z-machine
 interpreter written in 1301 machine code. You play on Flossie's Flexowriter typewriter,
-the game loads from magnetic tape, and saved games go to magnetic tape.
-[Zork II and Zork III](#zork-ii-and-zork-iii) run on it too.
+the game loads from magnetic tape, and saved games go to magnetic tape. The instructions
+below are for Zork I; [Zork II and Zork III](#zork-ii-and-zork-iii) are played the same way.
 
 As far as we can find, the 1301 is the earliest computer design known to run any
 version of Zork. More about the project: <https://ict1301.virtualcolossus.co.uk/zork>
