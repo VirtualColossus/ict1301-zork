@@ -1,0 +1,11 @@
+{
+	"progname": "ZORK2BOOT",
+	"drawerid": 1,
+	"desc": "Zork II: boot from magnetic tape (deck 1)",
+	"instr": "<b>Before loading</b><br>Mill Switch to Hex.<br>Deck 1: zork2-tape.MTF, no writing ring; leave it there while you play (RESTART reloads from it).<br>Deck 2: a blank tape (for saved games).<br>Open the Flexowriter.<br><br><b>Loading</b><br>Set Manual Indicator 29 (only).<br>Press Initial Orders, then Start.<br>The cards put the tape bootstrap in IAS 0000-0002 and start it; the tape runs for about 30 seconds, then Zork II types its opening.",
+	"cards": [
+		"              000000000000004000000000119843005821000000000005000000000003420371",
+		"              390021001820724002004001005820000000000000000000000000000000420004",
+		"                                                                          004395"
+	]
+}

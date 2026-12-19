@@ -14,9 +14,10 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const { makeCards } = require('./mkcards');
 const { makeTape } = require('./mktape');
 const { ZRef } = require('./zref');
+const G = require('./game');
 
 const args = process.argv.slice(2);
-const opt = { zf: path.join(__dirname, '..'), sim: null, keys: 'open mailbox\ntake leaflet\nsave\nnorth\nrestore\ninventory\n' };
+const opt = { zf: path.join(__dirname, '..'), sim: null, keys: G.keys.cards };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--zf') opt.zf = args[++i];
   else if (args[i] === '--sim') opt.sim = args[++i];

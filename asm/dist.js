@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const { makeTape } = require('./mktape');
 const { makeCards } = require('./mkcards');
+const G = require('./game');
 
 const args = process.argv.slice(2);
 const opt = { zf: path.join(__dirname, '..'), out: path.join(__dirname, '..', 'dist') };
@@ -33,11 +34,11 @@ const b = t.build;
 console.log(b.summary);
 console.log(`Tape: ${t.summary}`);
 console.log(`Writing ${opt.out}:`);
-w('zork-tape.MTF', t.text);
-w('zork-boot-cards.json', JSON.stringify(makeCards(), null, '\t') + '\n');
-w('zork-store.csv', b.csv);
-w('zork.txt', b.prog.text);
-w('zork-overlays.txt', Object.entries(b.prog.segText).map(([k, s]) => `# ${k}: drum decade ${b.ovlDrum[k].decade}\n${s}`).join('\n'));
+w(G.file('-tape.MTF'), t.text);
+w(G.file('-boot-cards.json'), JSON.stringify(makeCards(), null, '\t') + '\n');
+w(G.file('-store.csv'), b.csv);
+w(G.file('.txt'), b.prog.text);
+w(G.file('-overlays.txt'), Object.entries(b.prog.segText).map(([k, s]) => `# ${k}: drum decade ${b.ovlDrum[k].decade}\n${s}`).join('\n'));
 
 // the console bootstrap alone: IAS 0000-0002 and CR1 = 004000, everything else zero
 const L = [];
@@ -54,4 +55,4 @@ for (let d = 0; d < 3; d++) {
   L.push(`Drum ${d},0,1,2,3,4,5,6,7,8,9`);
   for (let a = 0; a < 1200; a++) L.push(a * 10 + ',' + new Array(10).fill('000000-000000').join(','));
 }
-w('zork-boot.csv', L.join('\n') + '\n');
+w(G.file('-boot.csv'), L.join('\n') + '\n');

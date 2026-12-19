@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { build } = require('./build');
 const { assemble } = require('./asm1301');
+const G = require('./game');
 
 function makeTape(opt = {}) {
   const zf = opt.zf || path.join(__dirname, '..');
@@ -83,7 +84,7 @@ module.exports = { makeTape };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const opt = { out: path.join(__dirname, 'zork-tape.MTF') };
+  const opt = { out: path.join(__dirname, G.file('-tape.MTF')) };
   for (let i = 0; i < args.length; i++) { if (args[i] === '--zf') opt.zf = args[++i]; else if (args[i] === '--out') opt.out = args[++i]; }
   const t = makeTape(opt);
   fs.writeFileSync(opt.out, t.text);

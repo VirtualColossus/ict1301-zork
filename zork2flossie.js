@@ -6,6 +6,9 @@
  *
  *   node zork2flossie.js zork1.z3 [--out dir] [--width 72] [--code-start N] [--program prog.txt]
  *
+ * There is no copy of dynamic memory on the drum: RESTART reloads it from the
+ * installation tape on deck 1, which leaves room for Zork II and III.
+ *
  * --program puts a 1301 program (lines of "aaaa XXXXXX XXXXXX") into the IAS
  * rows of the store file and sets CR1 to jump to its first address, so the
  * import loads it and Start runs it.
@@ -177,8 +180,6 @@ const IMGD = region('imageDynamic', dynPages * 70, `Z-memory pages 0-${dynPages 
 const IMGS = region('imageStatic', (pages - dynPages) * 70, `Z-memory pages ${dynPages}-${pages - 1}, likewise (page p at word 70p)`);
 if (IMGS !== IMGD + 70 * dynPages || IMGD !== 0) throw new Error('image pages must start at drum word 0 and run on');
 for (let p = 0; p < pages; p++) packPage(p).forEach((w, k) => { drum[70 * p + k] = w; });
-const PRIS = region('pristine', dynPages * 70, 'Copy of imageDynamic as loaded, for RESTART');
-for (let k = 0; k < dynPages * 70; k++) drum[PRIS + k] = drum[IMGD + k];
 
 // Text area
 const textWords = Math.ceil(textCodes.length / 6);

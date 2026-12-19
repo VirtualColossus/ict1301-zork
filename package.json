@@ -1,14 +1,21 @@
 {
   "name": "ict1301-zork1",
   "version": "1.0.0",
-  "description": "ICT 1301 Zork I: Infocom's Zork I on the ICT 1301 (Virtual Flossie), through a Z-machine interpreter written in 1301 machine code",
+  "description": "ICT 1301 Zork: Infocom's Zork I, II and III on the ICT 1301 (Virtual Flossie), through a Z-machine interpreter written in 1301 machine code",
   "license": "MIT",
   "private": true,
   "author": "VirtualColossus",
   "homepage": "https://ict1301.virtualcolossus.co.uk/zork",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "build": "node zork2flossie.js zork1.z3 --out out && node verify.js zork1.z3 out/zork1-flossie-store.csv out/zork1-flossie-layout.json && node asm/dist.js",
-    "test": "node asm/test-play.js --sim \"$FLOSSIE_SIM\" && node asm/test-tape.js --sim \"$FLOSSIE_SIM\" && node asm/test-cards.js --sim \"$FLOSSIE_SIM\""
+    "build": "npm run build:zork1 && npm run build:zork2 && npm run build:zork3",
+    "build:zork1": "node zork2flossie.js zork1.z3 --out out && node verify.js zork1.z3 out/zork1-flossie-store.csv out/zork1-flossie-layout.json && node asm/dist.js",
+    "build:zork2": "node zork2flossie.js zork2.z3 --out out && node verify.js zork2.z3 out/zork2-flossie-store.csv out/zork2-flossie-layout.json && ZGAME=zork2 node asm/dist.js",
+    "build:zork3": "node zork2flossie.js zork3.z3 --out out && node verify.js zork3.z3 out/zork3-flossie-store.csv out/zork3-flossie-layout.json && ZGAME=zork3 node asm/dist.js",
+    "test": "node asm/test-play.js --sim \"$FLOSSIE_SIM\" && node asm/test-tape.js --sim \"$FLOSSIE_SIM\" && node asm/test-cards.js --sim \"$FLOSSIE_SIM\"",
+    "test:zork2": "ZGAME=zork2 node asm/test-play.js --sim \"$FLOSSIE_SIM\" && ZGAME=zork2 node asm/test-tape.js --sim \"$FLOSSIE_SIM\" && ZGAME=zork2 node asm/test-cards.js --sim \"$FLOSSIE_SIM\"",
+    "test:zork3": "ZGAME=zork3 node asm/test-play.js --sim \"$FLOSSIE_SIM\" && ZGAME=zork3 node asm/test-tape.js --sim \"$FLOSSIE_SIM\" && ZGAME=zork3 node asm/test-cards.js --sim \"$FLOSSIE_SIM\""
   }
 }

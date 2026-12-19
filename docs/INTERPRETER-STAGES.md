@@ -204,8 +204,12 @@ Zork says "Failed.".
 release, reads each page into frame 0 and writes it to the drum, then restores the
 stack and pointers and carries on from the save ("Ok.").
 
-**RESTART** copies the game as loaded back over dynamic memory, a page at a time,
-empties the page cache and starts again.
+**RESTART** rewinds the installation tape on deck 1, skips its loader block, reads
+the blocks that hold dynamic memory into IAS 1600 (inside the page frames, where the
+tape's drum orders expect them) and obeys each block's drum order, then empties the
+page cache and starts again. About 10 seconds, most of it rewinding. (The first
+version copied dynamic memory back from a spare copy on the drum; Zork II and III
+have no room for one, so all three games now reload from tape.)
 
 Each block's drum transfer waits until the tape has finished with the block (Read
 or Write Unit Ready, then Deck Address Ready), as the manual requires.
@@ -215,18 +219,19 @@ or Write Unit Ready, then Deck Address Ready), as the manual requires.
 
 ```
 node test-play.js --sim ... --keys "open mailbox\ntake leaflet\nsave\nnorth\ndrop leaflet\nrestore\nlook\ninventory\n"
-node test-play.js --sim ... --keys "open mailbox\nrestart\ny\nlook\n"
 ```
 
-The harness loads a blank tape on deck 2 (`--mag 2:blank`). Both match the reference
-(which saves and restores in the same way): 11,050 and 4,744 instructions.
+The harness loads a blank tape on deck 2 (`--mag 2:blank`). It matches the reference
+(which saves and restores in the same way): 11,050 instructions. Restart needs the
+installation tape on deck 1, so it is tested by `test-tape.js`, which saves, restores,
+then restarts: 13,582 instructions.
 
 ## Stage 6: the installation tape
 
 `mktape.js` makes `zork-tape.MTF`: the loader (`loader.asm`), the drums and the
-interpreter, 193 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
+interpreter, 177 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
 tape on deck 1, a blank tape on deck 2, three bootstrap words at IAS 0000-0002, CR1 =
-004000, Start. About 29 seconds later Zork types its opening.
+004000, Start. About 26 seconds later Zork types its opening.
 
 Three boot cards (`mkcards.js`, `zork-boot-cards.json`) do the same without the
 console: Initial Orders reads them in its IAS-only mode (Manual Indicator 29), checks

@@ -15,10 +15,11 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { build } = require('./build');
 const { ZRef } = require('./zref');
+const G = require('./game');
 
 const args = process.argv.slice(2);
 const opt = { zf: path.join(__dirname, '..'), sim: null, nfr: 4, maxSeconds: 3000, fast: true,
-  keys: 'open mailbox\ntake leaflet\nread leaflet\nnorth\neast\nopen window\nenter house\nwest\ntake lamp\n' };
+  keys: G.keys.play };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--zf') opt.zf = args[++i];
   else if (args[i] === '--sim') opt.sim = args[++i];
@@ -32,10 +33,10 @@ const hex = (n, d) => n.toString(16).toUpperCase().padStart(d, '0');
 
 const b = build({ zf: opt.zf, nfr: opt.nfr });
 console.log(b.summary);
-fs.writeFileSync(path.join(__dirname, 'zork.txt'), b.prog.text);
-fs.writeFileSync(path.join(__dirname, 'zork-overlays.txt'), Object.entries(b.prog.segText).map(([k, t]) => `# ${k}: drum decade ${b.ovlDrum[k].decade}\n${t}`).join('\n'));
-fs.writeFileSync(path.join(__dirname, 'zork-symbols.json'), JSON.stringify(b.prog.symbols));
-fs.writeFileSync(path.join(__dirname, 'zork-store.csv'), b.csv);
+fs.writeFileSync(path.join(__dirname, G.file('.txt')), b.prog.text);
+fs.writeFileSync(path.join(__dirname, G.file('-overlays.txt')), Object.entries(b.prog.segText).map(([k, t]) => `# ${k}: drum decade ${b.ovlDrum[k].decade}\n${t}`).join('\n'));
+fs.writeFileSync(path.join(__dirname, G.file('-symbols.json')), JSON.stringify(b.prog.symbols));
+fs.writeFileSync(path.join(__dirname, G.file('-store.csv')), b.csv);
 
 const ref = new ZRef(opt.zf, { keys: opt.keys });
 let r = true;
@@ -45,12 +46,12 @@ const refTrace = ref.trace.map(p => hex(p, 5));
 console.log(`reference: ${refTrace.length} instructions, stopped at ${r}`);
 
 if (opt.sim) {
-  const traceFile = path.join(__dirname, 'zork-trace.txt');
+  const traceFile = path.join(__dirname, G.file('-trace.txt'));
   const t0 = Date.now();
-  const out = execFileSync('node', [path.join(opt.zf, 'headless/flossie-headless.js'), '--sim', opt.sim, '--store', path.join(__dirname, 'zork-store.csv'),
+  const out = execFileSync('node', [path.join(opt.zf, 'headless/flossie-headless.js'), '--sim', opt.sim, '--store', path.join(__dirname, G.file('-store.csv')),
     '--max-seconds', String(opt.maxSeconds), '--watch', `${b.prog.symbols.IPC}:${traceFile}`, '--keys', opt.keys.replace(/\n/g, '\\n'), '--mag', '2:blank', ...(opt.fast ? ['--fast-flexo'] : [])],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 26 });
-  fs.writeFileSync(path.join(__dirname, 'zork-output.txt'), out);
+  fs.writeFileSync(path.join(__dirname, G.file('-output.txt')), out);
   const trace = fs.readFileSync(traceFile, 'utf8').trim().split('\n').map(v => v.slice(-5));
   console.log(`1301: ${trace.length} Z-instructions, ${((Date.now() - t0) / 1000).toFixed(1)} s real`);
   let k = 0; while (k < trace.length && k < refTrace.length && trace[k] === refTrace[k]) k++;

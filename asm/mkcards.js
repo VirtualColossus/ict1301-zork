@@ -16,6 +16,7 @@
  *            the sum, then obey the entry order pair
  */
 'use strict';
+const G = require('./game');
 const fs = require('fs');
 const path = require('path');
 
@@ -32,13 +33,13 @@ function makeCards() {
   const trailer = ' '.repeat(74) + '004395';
   for (const c of [leader, program, trailer]) if (c.length !== 80) throw new Error('card is not 80 columns');
   return {
-    progname: 'ZORKBOOT',
+    progname: G.card,
     drawerid: 1,
-    desc: 'Zork I: boot from magnetic tape (deck 1)',
-    instr: '<b>Before loading</b><br>Mill Switch to Hex.<br>Deck 1: zork-tape.MTF, no writing ring.<br>' +
+    desc: `${G.title}: boot from magnetic tape (deck 1)`,
+    instr: '<b>Before loading</b><br>Mill Switch to Hex.<br>Deck 1: ' + G.file('-tape.MTF') + ', no writing ring; leave it there while you play (RESTART reloads from it).<br>' +
       'Deck 2: a blank tape (for saved games).<br>Open the Flexowriter.<br><br>' +
       '<b>Loading</b><br>Set Manual Indicator 29 (only).<br>Press Initial Orders, then Start.<br>' +
-      'The cards put the tape bootstrap in IAS 0000-0002 and start it; the tape runs for about 30 seconds, then Zork types its opening.',
+      'The cards put the tape bootstrap in IAS 0000-0002 and start it; the tape runs for about 30 seconds, then ' + (G.name === 'zork1' ? 'Zork' : G.title) + ' types its opening.',
     cards: [leader, program, trailer],
   };
 }
@@ -47,7 +48,7 @@ module.exports = { makeCards };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  let out = path.join(__dirname, 'zork-boot-cards.json');
+  let out = path.join(__dirname, G.file('-boot-cards.json'));
   for (let i = 0; i < args.length; i++) if (args[i] === '--out') out = args[++i];
   const d = makeCards();
   fs.writeFileSync(out, JSON.stringify(d, null, '\t') + '\n');

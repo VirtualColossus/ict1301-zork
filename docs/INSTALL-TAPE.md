@@ -25,7 +25,7 @@ You need the simulator files from `flossie-magtape` (`magtape.js`, `computer.js`
 2. Set **Manual Indicator 29** (and no others).
 3. Press **Initial Orders**, then **Start**.
 
-The tape runs for about **29 seconds**, then Zork types its opening on the
+The tape runs for about **26 seconds**, then Zork types its opening on the
 Flexowriter.
 
 The cards use Initial Orders' "input of programs to I.A.S. only" mode (Initial
@@ -44,7 +44,8 @@ to 0000. That is the same three-word bootstrap as below: read block 1 of the tap
 
 To use the cards, add the ZORKBOOT entry from `dist/zork-boot-cards.json` to the
 simulator's `carddata.json`, where it appears in drawer 1 with the other direct-to-IAS
-decks. `npm run build` makes the deck again.
+decks (likewise ZORK2BOOT and ZORK3BOOT from `zork2-boot-cards.json` and
+`zork3-boot-cards.json`; the three decks hold the same bootstrap). `npm run build` makes the deck again.
 
 Why not the fast-read cards of section 8? Fast read is part of Initial Orders'
 normal mode, which stores everything on the drum and needs an entry word (E) to
@@ -97,16 +98,35 @@ that the import also clears the IAS and all three drums.
 * **restore**: load the saved tape on deck 2 (no writing ring needed), then type
   `restore`. It checks the tape is a Zork save and puts the game back as it was.
   To save again on the same tape, load it with **Fit a writing ring** ticked.
-* **restart** reloads the game from the copy on the drum; no tape is used.
+* **restart** reloads the game from the installation tape on deck 1 (see below), so
+  leave the tape there while you play: without it, restart waits for the tape.
+
+### RESTART uses the tape
+
+There is no spare copy of the game on the drums (Zork II's and III's drums have no room
+for one, and Zork I does the same, for consistency). So **restart** rewinds the
+installation tape on deck 1, passes over the loader block, and reads the blocks that
+hold dynamic memory (16 for Zork I, 17 for Zork II, 18 for Zork III), obeying each
+block's drum order as the loader does. It takes about 10 to 11 seconds, most of it
+rewinding.
+
+Otherwise Zork II installs and plays exactly like Zork I: load `zork2-tape.MTF` on
+deck 1 and boot with the **ZORK2BOOT** cards (or the same three console words). Its tape
+has 191 blocks and loads in about 28 seconds. A Zork II save takes 47 blocks, and the
+save header records the release, so a Zork I save tape won't restore into Zork II, or
+the other way round (restore says "Failed.").
+
+Zork III is the same again: `zork3-tape.MTF` and the **ZORK3BOOT** cards. Its tape has
+185 blocks and loads in about 28 seconds; a save takes 51 blocks.
 
 ## What is on the tape
 
 | Blocks | |
 |---|---|
 | 1 | The loader (24 words). It reads each further block into IAS 1600 and looks at its first word: `C00000 00aaaa` means copy the block into the IAS from `aaaa`; anything else is obeyed as it stands. |
-| 2-180 | The drums: 179 blocks of 20 decades, each led by the `80 1601 20dddd` order that writes it to the drum. |
-| 181-192 | The interpreter's IAS words (1,260 of them, 0010-1405), led by `C00000 00aaaa`. |
-| 193 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
+| 2-164 | The drums: 163 blocks of 20 decades, each led by the `80 1601 20dddd` order that writes it to the drum. |
+| 165-176 | The interpreter's IAS words (1,260 of them, 0010-1405), led by `C00000 00aaaa`. |
+| 177 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
 
 The loader and its buffer sit in the IAS the game uses for page frames (1600-1879),
 so nothing it loads lands on them. Between blocks it waits for both Read Unit Ready

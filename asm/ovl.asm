@@ -955,32 +955,42 @@ ZRESTART: CALL RESETMEM
         CLR  PCVAL
         J    MAIN
 
-; RESETMEM - dynamic memory back to the game as loaded; empty the cache
+; RESETMEM - dynamic memory back to the game as loaded, from the installation
+; tape on deck 1 (the drums have no room for a copy): rewind it, pass over
+; the loader block, then read the first KNRB drum blocks into TBUF, each led
+; by the 80 order that writes it to the drum, and obey that order, as the
+; loader does. The blocks pass through the page frames: empty the cache after.
+TBUF    EQU  1600               ; where the tape's 80 orders expect the block
 RESETMEM: ENTER LRM
+        RAW  390051             ; rewind deck 1
+RMRW:   JI   81, RMBLK0
+        J    RMRW
+RMBLK0: DBL  390021, TBUF       ; the loader block, not wanted
+        CALL TWAIT1
         CLR  SVP
-RMPAGE: CALL PDEC7
-        DLD  SVD
-        DADD KPRISD
-        STB  SVD2
-        LDB  KRDA               ; the copy -> frame 0 ...
-        STB  RMSLR
-        LDB  SVD2
-        OR   RMSLR
-        LDB  KWRA               ; ... -> its place in memory
-        STB  RMSLW
-        LDB  SVD
-        OR   RMSLW
-        J    RMSLR
+RMBLK:  DBL  390021, TBUF       ; a drum block
+        CALL TWAIT1
+        LDB  TBUF               ; obey its 80 order
+        STB  RMSL
+        J    RMSL
 RMNEXT: DINC SVP
         DLD  SVP
-        DSUB KNDYN
+        DSUB KNRB
         JI   1, RMEND
-        J    RMPAGE
+        J    RMBLK
 RMEND:  CALL CACHEOFF
         RET  LRM
-RMSLR:  WORD 000000000000
-RMSLW:  WORD 000000000000
+RMSL:   WORD 000000000000
         J    RMNEXT
+
+; TWAIT1 - wait until deck 1 has read its block and come to rest
+TWAIT1: ENTER LT1
+TW1:    JI   72, TW1B
+        J    TW1
+TW1B:   JI   81, TW1OK
+        J    TW1B
+TW1OK:  RET  LT1
+LT1:    WORD 000000000000
 
 ; CACHEOFF - forget every cached page (they have been written back or replaced)
 CACHEOFF: ENTER LCO

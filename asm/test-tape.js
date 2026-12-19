@@ -14,17 +14,18 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { makeTape } = require('./mktape');
 const { ZRef } = require('./zref');
+const G = require('./game');
 
 const args = process.argv.slice(2);
 const opt = { zf: path.join(__dirname, '..'), sim: null,
-  keys: 'open mailbox\ntake leaflet\nsave\nnorth\ndrop leaflet\nrestore\nlook\ninventory\n' };
+  keys: G.keys.tape };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--zf') opt.zf = args[++i];
   else if (args[i] === '--sim') opt.sim = args[++i];
   else if (args[i] === '--keys') opt.keys = args[++i].replace(/\\n/g, '\n');
 }
 const t = makeTape({ zf: opt.zf });
-const tapeFile = path.join(__dirname, 'zork-tape.MTF');
+const tapeFile = path.join(__dirname, G.file('-tape.MTF'));
 fs.writeFileSync(tapeFile, t.text);
 console.log(t.summary);
 
@@ -36,12 +37,12 @@ const hex = (n, d) => n.toString(16).toUpperCase().padStart(d, '0');
 const refTrace = ref.trace.map(p => hex(p, 5));
 
 if (opt.sim) {
-  const traceFile = path.join(__dirname, 'zork-trace.txt');
+  const traceFile = path.join(__dirname, G.file('-trace.txt'));
   const out = execFileSync('node', [path.join(opt.zf, 'headless/flossie-headless.js'), '--sim', opt.sim,
     '--mag', `1:${tapeFile}`, '--mag', '2:blank', '--ias', '0=390021001820,1=724002004001,2=005820000000', '--start', '0',
     '--keys', opt.keys.replace(/\n/g, '\\n'), '--watch', `${t.build.prog.symbols.IPC}:${traceFile}`, '--fast-flexo', '--max-seconds', '3000'],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 26 });
-  fs.writeFileSync(path.join(__dirname, 'zork-tape-output.txt'), out);
+  fs.writeFileSync(path.join(__dirname, G.file('-tape-output.txt')), out);
   let trace = fs.readFileSync(traceFile, 'utf8').trim().split('\n').map(v => v.slice(-5));
   trace = trace.slice(trace.indexOf(refTrace[0]));   // (the loader's copy of IPC's first value comes first)
   fs.unlinkSync(traceFile);

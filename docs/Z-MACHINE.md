@@ -3,8 +3,8 @@
 The interpreter implements **Z-machine version 3**, the version Infocom used for Zork I,
 II and III and most of its early games. It implements every version 3 instruction. The
 ones that control the screen layout are accepted and do nothing, since the Flexowriter is
-a typewriter with no screen to lay out. It has been tested with **Zork I, release 119**
-only.
+a typewriter with no screen to lay out. It has been tested with **Zork I release 119**,
+**Zork II release 63** and **Zork III release 25**.
 
 The reference used is *The Z-Machine Standards Document* (version 1.1).
 
@@ -97,19 +97,24 @@ text while it runs, would print the wrong thing.
 **Flexowriter characters only.** Output is limited to letters, digits, space and
 `. , - ( ) / $ % @ * &`. Other punctuation is rewritten as described in
 [PREPROCESSOR.md](PREPROCESSOR.md): for example `can't` becomes `cannot`, and the `>`
-prompt becomes `*`. Typed input is limited to the same keys, so six of Zork's 684
-dictionary words (`"`, `fcd#` and four `#` debugging commands) can't be typed.
+prompt becomes `*`. Typed input is limited to the same keys, so a few dictionary words
+can't be typed: six of Zork I's 684 (`"`, `fcd#` and four `#` debugging commands), and
+five each of Zork II's 689 and Zork III's 600 (`"` and four `#` debugging commands).
 
 **Up to three word separators.** The tokeniser handles a dictionary with up to three
-separator characters. Zork I has three: `.` `,` `"`.
+separator characters. Zork I, II and III each have three: `.` `,` `"`.
 
 **The same random numbers every game.** `random` uses the same generator as the
 reference Z-machine and always starts from the same seed, so that every run can be
 checked instruction by instruction.
 
-**Saved games are Flossie's own.** `save` writes 46 blocks to the tape on deck 2: Zork's
-stack and position, then the 45 pages of dynamic memory. It is not a Quetzal file, and
-`restore` reads only tapes written this way.
+**Saved games are Flossie's own.** `save` writes to the tape on deck 2: Zork's stack and
+position, then the pages of dynamic memory (46 blocks for Zork I, 47 for Zork II, 51 for
+Zork III). It is not a Quetzal file, and `restore` reads only tapes written this way by
+the same game and release.
+
+**RESTART reloads from tape.** There is no spare copy of dynamic memory on the drums, so
+`restart` reads it back from the installation tape on deck 1, which must stay mounted.
 
 ## Limits
 
@@ -118,14 +123,14 @@ stack and position, then the 45 pages of dynamic memory. It is not a Quetzal fil
 | Story file version | 3 only |
 | Z-machine stack | 110 words, for values and call frames together. The deepest seen in play is 90. |
 | Pages of memory in the IAS at once | 4 of 256 bytes, the rest paged from the drum |
-| Drum space | The game's memory, its converted text, the tables and the interpreter's overlays must fit in the 36,000 words of the three main drum bands. Zork I uses about 35,700. |
+| Drum space | The game's memory, its converted text, the tables and the interpreter's overlays must fit in the 36,000 words of the three main drum bands. Zork I uses about 32,550, Zork II about 35,330 and Zork III about 34,140, with RESTART reloading from tape rather than keeping a copy on the drum. |
 | Line width | 72 characters |
 
 ## What hasn't been done
 
-- **Other games.** Zork II and III are also version 3 and also MIT-licensed. They should
-  need little or no change to the interpreter, but haven't been tried, and they may not
-  fit on the drums without changes to the preprocessor.
+- **Other games.** Infocom's other version 3 games (Planetfall, Enchanter and so on)
+  aren't open source yet. Planetfall, measured, would need about 45,700 drum words, so
+  it would also need the preprocessor to pack the drums harder.
 - **Errors in a game.** The interpreter assumes a correct story file. Division by zero,
   stack overflow and instructions from later versions of the Z-machine aren't trapped:
   depending on the error, Flossie stops, runs on wrongly, or keeps going round a loop
@@ -141,4 +146,6 @@ Virtual Flossie's own code without a browser, type moves on the simulated Flexow
 record the program counter of every Z-instruction the 1301 obeys, and compare the run
 with the reference. For a nine-move game they agree on all 14,135 instructions and every
 character typed. Further tests cover saving and restoring on tape, restarting, and
-loading the whole game from the tape and boot cards.
+loading the whole game from the tape and boot cards. Zork II and Zork III pass the
+same tests, including 31-move sessions (40,130 and 38,894 instructions) and restarting
+from tape; they are the first games to execute `pull`.

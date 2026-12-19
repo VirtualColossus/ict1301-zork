@@ -20,5 +20,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The files zork1.z3 and the game data built from it are not covered by this
-licence: see LICENSE-ZORK.
+The files zork1.z3, zork2.z3 and zork3.z3, and the game data built from them,
+are not covered by this licence: see LICENSE-ZORK.

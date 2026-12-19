@@ -15,13 +15,14 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { assemble } = require('./asm1301');
+const G = require('./game');
 
 const hex = (n, d) => n.toString(16).toUpperCase().padStart(d, '0');
 const dec = (n, d) => String(n).padStart(d, '0');
 
 function build(opt) {
   const dir = __dirname;
-  const layoutFile = path.join(opt.zf, 'out/zork1-flossie-layout.json');
+  const layoutFile = G.layout(opt.zf);
   const L = JSON.parse(fs.readFileSync(layoutFile));
   const R = L.regions, C = L.constants;
   const nfr = opt.nfr || 4;
@@ -73,7 +74,7 @@ KSEP1:  WORD ${hex(seps[0], 12)}
 KSEP2:  WORD ${hex(seps[1], 12)}
 KSEP3:  WORD ${hex(seps[2], 12)}
 KNDYN:  DEC  ${C.dynamicPages}
-KPRISD: DEC  ${R.pristine.startDecade}
+KNRB:   DEC  ${Math.ceil(C.dynamicPages * 7 / 20)}   ; tape blocks that hold dynamic memory
 KMAGIC: WORD 5A4F524B${hex(C.release !== undefined ? C.release : L.story.release, 4)}   ; ZORK and the release
 ${ovlt}`;
     fs.writeFileSync(path.join(dir, 'zconst.asm'), zconst);
@@ -109,6 +110,7 @@ BOOT:   DRUMRD ABBASE, ${abWords / 10}, ${R.abbrevs.startDecade}   ; abbreviatio
   const tabEnd = map.TABLES + tabSize - 1, memtEnd = map.MEMT + memtSize - 1;
   if (codeEnd >= map.ZSTK) throw new Error(`code runs into the stack: ends at ${codeEnd}, stack from ${map.ZSTK} (${codeEnd - map.ZSTK + 1} words too many)`);
   for (const [k, m] of Object.entries(prog.segments)) if (Math.max(...m.keys()) >= map.FRAMES) throw new Error(`overlay ${k} too big`);
+  if ((map.FRAMES > 1600 || 1600 + 202 > map.ABBASE)) throw new Error('RESTART reads tape blocks into 1600-1801, which must be inside the page frames');
   const free = map.ZSTK - codeEnd - 1;
   const summary = `IAS: code and data 00${CODE}-${codeEnd} (${free} words spare), Z-stack ${map.ZSTK}-${map.TABLES - 1}, dispatch ${map.TABLES}-${tabEnd}, ` +
     `memory tables ${map.MEMT}-${memtEnd}, overlays ${map.OVLA}-${map.FRAMES - 1}, frames ${map.FRAMES}-${map.ABBASE - 1} (${nfr}), ` +
@@ -116,7 +118,7 @@ BOOT:   DRUMRD ABBASE, ${abWords / 10}, ${R.abbrevs.startDecade}   ; abbreviatio
     `Overlays: ` + Object.keys(ovlDrum).sort().map(k => `${k} ${sizes[k]} words at drum decade ${ovlDrum[k].decade}`).join(', ');
 
   // store CSV: the Zork drums, the overlays on the drum, the program in the IAS, CR1
-  const rows = fs.readFileSync(path.join(opt.zf, 'out/zork1-flossie-store.csv'), 'utf8').split('\n');
+  const rows = fs.readFileSync(G.store(opt.zf), 'utf8').split('\n');
   const setWord = (section, addr, w) => {
     const h = rows.findIndex(r => r.startsWith(section + ','));
     const r = h + 1 + Math.floor(addr / 10);

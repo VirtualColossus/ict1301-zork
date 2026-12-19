@@ -15,8 +15,9 @@ const fs = require('fs');
 const path = require('path');
 
 function load(zf) {
-  const L = JSON.parse(fs.readFileSync(path.join(zf, 'out/zork1-flossie-layout.json')));
-  const rows = fs.readFileSync(path.join(zf, 'out/zork1-flossie-store.csv'), 'utf8').split('\n');
+  const G = require('./game');
+  const L = JSON.parse(fs.readFileSync(G.layout(zf)));
+  const rows = fs.readFileSync(G.store(zf), 'utf8').split('\n');
   const drum = [];
   for (let d = 0; d < 3; d++) {
     const h = rows.findIndex(r => r.startsWith(`Drum ${d},`));
