@@ -14,8 +14,9 @@
 ; compared; a page not cached replaces the one used longest ago, which is
 ; written back first if the game changed it.
 ;
-; Needs the Mill Switch on Hex. The tables come from memtables.asm, which
-; gen-memtables.js makes from the drum layout.
+; Needs the Mill Switch on Hex. The tables (T4X, T0X, SHB, TAG, FRADR ...)
+; come from memtables.asm, which gen-memtables.js makes from the drum layout
+; on every build. A copy for reading is in asm/generated/<game>/memtables.asm.
 ; =====================================================================
 
 ; ---------------------------------------------------------------------

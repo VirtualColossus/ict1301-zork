@@ -29,10 +29,10 @@ The ready-made files are in [`dist/`](dist). In Virtual Flossie:
    on drive 2 for saved games. Leave the tape on drive 1 while you play: `restart`
    reloads the game from it (about 10 seconds).
 3. Open the **Flexowriter** window.
-4. Put the **ZORK1BOOT** cards (`zork-boot-cards.json`, in the **Zork** card drawer) in the card reader, set
+4. Put the **ZORKBOOT** cards (`zork-boot-cards.json`) in the card reader, set
    **Manual Indicator 29** only, press **Initial Orders**, then **Start**.
 
-About 25 seconds later Zork types its opening. Type commands at the `*` prompt
+About 30 seconds later Zork types its opening. Type commands at the `*` prompt
 (Zork's `>`). Full operator instructions, including starting from the console
 without cards: [docs/INSTALL-TAPE.md](docs/INSTALL-TAPE.md).
 
@@ -53,6 +53,7 @@ and leave the tape on drive 1 while you play, as for Zork I.
 | [`zmachine.js`](zmachine.js), [`flexo.js`](flexo.js) | Its story-file reader, and the Flexowriter character set, punctuation rules and text compression |
 | [`verify.js`](verify.js) | Checks the drum image against the story file, doing every lookup the interpreter will do |
 | [`asm/`](asm) | The interpreter in 1301 assembly (`*.asm`), the assembler (`asm1301.js`), the build (`build.js`, `mktape.js`, `mkcards.js`, `dist.js`) and the tests |
+| [`asm/generated/`](asm/generated) | Copies of the two files the build writes for each game, `memtables.asm` (lookup tables such as `T4X`, `T0X`, `FRADR`) and `zconst.asm` (the IAS map and game constants), so they can be read without building |
 | [`asm/zref.js`](asm/zref.js) | A reference Z-machine in JavaScript, running on the same drum image, that the 1301 is checked against |
 | [`headless/`](headless) | Runs Virtual Flossie's own code in Node, without a browser, for the tests |
 | [`dist/`](dist) | The installation tape, boot cards, store files and assembled listings |
@@ -85,6 +86,13 @@ them, assembles the interpreter for each and writes everything in `dist/`
 (or `--game zork2` given).
 The build is repeatable: the same story
 file gives byte-for-byte the same tape.
+
+The build writes two of the assembly files itself, from the game's drum layout:
+`asm/memtables.asm` (made by `gen-memtables.js`) and `asm/zconst.asm` (made by
+`build.js`). They are rewritten on every build, so they aren't committed; copies for
+each game are kept in [`asm/generated/`](asm/generated) for reading, and
+`npm run build` refreshes them (`ZGAME=zork2 node asm/save-generated.js` for one game).
+Editing the copies changes nothing.
 
 ## Testing
 
