@@ -37,6 +37,9 @@
  *   HLD a  70  B := (a)    mill      HADD a 72  B += (a)         HSUB a 73  B -= (a)
  *   SRB n  57  shift B right n digits, zeros in
  *   SLB n  55  shift B left n digits, zeros in
+ *   SRBC n 59  shift B right n digits, zeros in; the n digits shifted out go to
+ *              the bottom of C and the rest of C is cleared (Flossie only)
+ *   STC a  43  (a) := C
  *   MOD a  28  add the low 6 digits of (a) to the next instruction (always a left half;
  *              the instruction after it is placed in the same word's right half)
  *   TYPE      38 0057  type out the code in B digits 11-12
@@ -76,7 +79,7 @@ function assemble(src, predefined = {}) {
   for (const [k, v] of Object.entries(predefined)) syms[k.toUpperCase()] = { value: v };
 
   const OPS = { LDB: 37, STB: 42, STA: 41, CLR: 40, AND: 35, OR: 36, DLD: 60, DADD: 62, DSUB: 63, DINC: 66, DDEC: 67,
-    HLD: 70, HADD: 72, HSUB: 73, SRB: 57, SLB: 55, MOD: 28, ENTER: 41 };
+    HLD: 70, HADD: 72, HSUB: 73, SRB: 57, SLB: 55, SRBC: 59, STC: 43, MOD: 28, ENTER: 41 };
 
   // Two passes: pass 1 lays out addresses, pass 2 emits.
   let words, listing, segments;
@@ -98,7 +101,10 @@ function assemble(src, predefined = {}) {
       if (m[2]) v += (m[2] === '+' ? 1 : -1) * parseInt(m[3], 10);
       return v;
     };
-    const flush = () => { if (cur) { if (half === 1) cur.r = '000000'; if (words.has(cur.addr)) throw new Error(`two things assembled at ${cur.addr}: ${words.get(cur.addr).src.join(' ')} / ${cur.src.join(' ')}`); words.set(cur.addr, cur); addr++; cur = null; half = 0; } };
+    // An unfilled right half is a jump to the next word: 12 us, where a 000000
+    // (12 us) followed by the automatic jump to the next word (12 us) took 24.
+    const padHalf = a => (a + 1 <= 1999 ? '00' + String(4 + Math.floor((a + 1) / 1000)) + String((a + 1) % 1000).padStart(3, '0') : '000000');
+    const flush = () => { if (cur) { if (half === 1) cur.r = padHalf(cur.addr); if (words.has(cur.addr)) throw new Error(`two things assembled at ${cur.addr}: ${words.get(cur.addr).src.join(' ')} / ${cur.src.join(' ')}`); words.set(cur.addr, cur); addr++; cur = null; half = 0; } };
     const startWord = () => { if (!cur) cur = { addr, l: null, r: null, src: [] }; };
     const emit = (ins, srcText) => {
       startWord();
@@ -150,7 +156,7 @@ function assemble(src, predefined = {}) {
         }
         case 'DEC': { const w = String(val(ops[0], where)).padStart(12, '0'); emitWord(w.slice(0, 6), w.slice(6), src); break; }
         case 'RES': { const n = val(ops[0], where); for (let k = 0; k < n; k++) emitWord('000000', '000000', k ? '' : src); break; }
-        case 'MOD': if (half === 1) emit('000000', '(pad)'); emit(fn(28) + addrField(val(ops[0], where), where), src); break;
+        case 'MOD': if (half === 1) emit(padHalf(cur ? cur.addr : addr), '(pad)'); emit(fn(28) + addrField(val(ops[0], where), where), src); break;
         case 'SRB': case 'SLB': emit(fn(OPS[mn]) + String(val(ops[0], where)).padStart(4, '0'), src); break;
         case 'TYPE': emit('380057', src); break;
         case 'STOP': emit('110000', src); break;
@@ -166,7 +172,7 @@ function assemble(src, predefined = {}) {
         case 'CALL':
           // the jump goes in a left half; the next instruction (if any) goes in the
           // right half and is obeyed when the subroutine returns
-          if (half === 1) emit('000000', '(pad)');
+          if (half === 1) emit(padHalf(cur ? cur.addr : addr), '(pad)');
           emit('00' + jumpField(val(ops[0], where), where), src); break;
         case 'RET': emit('00' + jumpField(val(ops[0], where), where), src); break;
         case 'DRUMRD': emitWord('81' + addrField(val(ops[0], where), where), fn(val(ops[1], where)) + addrField(val(ops[2], where), where), src); break;

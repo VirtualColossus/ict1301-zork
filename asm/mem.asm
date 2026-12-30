@@ -25,15 +25,11 @@
 ; ---------------------------------------------------------------------
 MEMADDR: ENTER LMA
         LDB  ZA
-        AND  M1
-        STB  D0             ; address digit 0
-        LDB  ZA
-        SRB  1
-        AND  M1
-        STB  D1             ; address digit 1
-        LDB  ZA
-        SRB  2
-        STB  PG             ; page number
+        SRBC 1              ; digit 0 into C
+        STC  D0             ; address digit 0
+        SRBC 1              ; digit 1 into C
+        STC  D1             ; address digit 1
+        STB  PG             ; page number (ZA shifted 2 digits)
         HSUB LASTPG
         JI   1, MAADDR      ; the page used last
         CLR  IDX            ; look through the frames
