@@ -112,7 +112,8 @@ Hex, Start. After about 6 seconds the Flexowriter types **PASS** (or **FAIL** if
 value read was wrong).
 
 A read from a cached page takes about 1.3 ms; a page not in the cache adds one
-18 ms drum transfer, and another if the page it replaces has to be written back.
+drum transfer of 7 decades (about 10 ms on average, 4 to 15 ms depending on where the drum
+is in its turn), and another if the page it replaces has to be written back.
 IAS used by the test: program 0100–0388, tables 0600–0862, frames 1100–1739.
 
 ## Stage 3: the Z-machine
