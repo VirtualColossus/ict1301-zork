@@ -29,10 +29,10 @@ The ready-made files are in [`dist/`](dist). In Virtual Flossie:
    on drive 2 for saved games. Leave the tape on drive 1 while you play: `restart`
    reloads the game from it (about 10 seconds).
 3. Open the **Flexowriter** window.
-4. Put the **ZORKBOOT** cards (`zork-boot-cards.json`) in the card reader, set
+4. Put the **ZORK1BOOT** cards (`zork-boot-cards.json`, in the **Zork** card drawer) in the card reader, set
    **Manual Indicator 29** only, press **Initial Orders**, then **Start**.
 
-About 30 seconds later Zork types its opening. Type commands at the `*` prompt
+About 25 seconds later Zork types its opening. Type commands at the `*` prompt
 (Zork's `>`). Full operator instructions, including starting from the console
 without cards: [docs/INSTALL-TAPE.md](docs/INSTALL-TAPE.md).
 
@@ -91,7 +91,7 @@ The build writes two of the assembly files itself, from the game's drum layout:
 `asm/memtables.asm` (made by `gen-memtables.js`) and `asm/zconst.asm` (made by
 `build.js`). They are rewritten on every build, so they aren't committed; copies for
 each game are kept in [`asm/generated/`](asm/generated) for reading, and
-`npm run build` refreshes them (`ZGAME=zork2 node asm/save-generated.js` for one game).
+`npm run build` refreshes them (`node asm/save-generated.js --game zork2` for one game).
 Editing the copies changes nothing.
 
 ## Testing
