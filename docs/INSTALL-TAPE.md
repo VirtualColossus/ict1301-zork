@@ -116,12 +116,12 @@ rewinding.
 
 Otherwise Zork II installs and plays exactly like Zork I: load `zork2-tape.MTF` on
 deck 1 and boot with the **ZORK2BOOT** cards (or the same three console words). Its tape
-has 191 blocks and loads in about 28 seconds. A Zork II save takes 47 blocks, and the
+has 190 blocks and loads in about 28 seconds. A Zork II save takes 47 blocks, and the
 save header records the release, so a Zork I save tape won't restore into Zork II, or
 the other way round (restore says "Failed.").
 
 Zork III is the same again: `zork3-tape.MTF` and the **ZORK3BOOT** cards. Its tape has
-185 blocks and loads in about 28 seconds; a save takes 51 blocks.
+184 blocks and loads in about 28 seconds; a save takes 51 blocks.
 
 ## What is on the tape
 
@@ -129,8 +129,8 @@ Zork III is the same again: `zork3-tape.MTF` and the **ZORK3BOOT** cards. Its ta
 |---|---|
 | 1 | The loader (24 words). It reads each further block into IAS 1600 and looks at its first word: `C00000 00aaaa` means copy the block into the IAS from `aaaa`; anything else is obeyed as it stands. |
 | 2-164 | The drums: 163 blocks of 20 decades, each led by the `80 1601 20dddd` order that writes it to the drum. |
-| 165-176 | The interpreter's IAS words (1,260 of them, 0010-1405), led by `C00000 00aaaa`. |
-| 177 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
+| 165-175 | The interpreter's IAS words (1,252 of them, 0010-1405), led by `C00000 00aaaa`. |
+| 176 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
 
 The loader and its buffer sit in the IAS the game uses for page frames (1600-1879),
 so nothing it loads lands on them. Between blocks it waits for both Read Unit Ready

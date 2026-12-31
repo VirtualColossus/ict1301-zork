@@ -32,19 +32,18 @@ MEMADDR: ENTER LMA
         STB  PG             ; page number (ZA shifted 2 digits)
         HSUB LASTPG
         JI   1, MAADDR      ; the page used last
-        CLR  IDX            ; look through the frames
-MASRCH: MOD  IDX
-        LDB  TAG
-        HSUB PG
-        JI   1, MAFOUND
-        DINC IDX
-        DLD  IDX
-        DSUB KNFR
-        JI   1, MAMISS
+        DLD  KNFR           ; look through the frames, NFR-1 down to 0
+        STB  IDX
+        LDB  PG             ; B holds PG through the search (78 keeps B)
         J    MASRCH
-MAMISS: CALL PAGEIN         ; not cached: IDX := the frame it now fills
-MAFOUND: LDB PG
-        STB  LASTPG
+MALOOP: MOD  IDX
+        HCMP TAG
+        JI   1, MAFOUND
+MASRCH: DDEC IDX
+        JI   2, MALOOP
+        JI   1, MALOOP
+MAMISS: CALL PAGEIN         ; not cached: IDX := the frame it now fills (B = PG)
+MAFOUND: STB LASTPG
         DLD  IDX
         STB  LASTF
         DINC CLOCK          ; frame LASTF used now
@@ -53,14 +52,10 @@ MAFOUND: LDB PG
         STB  USE
 MAADDR: MOD  D1
         DLD  T4X            ; 4 x digit 1
-        STB  TMP
         MOD  D0
-        DLD  T0X            ; + digit 0 div 4
-        DADD TMP
-        STB  TMP
+        DADD T0X            ; + digit 0 div 4
         MOD  LASTF
-        DLD  FRADR          ; + where the frame starts
-        DADD TMP
+        DADD FRADR          ; + where the frame starts
         STB  WA
         LDB  D0
         AND  M3
@@ -106,16 +101,12 @@ RWSPLIT: CALL RDB
         LDB  ZV
         SLB  2
         STB  HI
-        LDB  ZA
-        HADD K1
-        STB  ZA
+        HINC ZA
         CALL RDB
         LDB  ZV
         OR   HI
         STB  ZV
-        LDB  ZA
-        HSUB K1
-        STB  ZA
+        HDEC ZA
         RET  LRW
 
 ; ---------------------------------------------------------------------
@@ -172,15 +163,11 @@ WWSPLIT: LDB ZV             ; high byte at ZA, low byte at ZA+1
         SRB  2
         STB  ZV
         CALL WRB
-        LDB  ZA
-        HADD K1
-        STB  ZA
+        HINC ZA
         LDB  WWV
         STB  ZV
         CALL WRB
-        LDB  ZA
-        HSUB K1
-        STB  ZA
+        HDEC ZA
         LDB  WWV
         STB  ZV
         RET  LWW

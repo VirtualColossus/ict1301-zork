@@ -174,9 +174,7 @@ FBGET:  LDB  PCW            ; the next byte is in digits 1-2
         SLB  2
         STB  PCW
         DDEC PCC
-        LDB  PCZ
-        HADD K1
-        STB  PCZ
+        HINC PCZ
         RET  LFB
 FBLOAD: DLD  PCVAL          ; the next word: in the same frame?
         JI   1, FBSLOW

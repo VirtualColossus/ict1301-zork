@@ -173,7 +173,7 @@ characters of output.
 
 | IAS | Use |
 |---|---|
-| 0010-1110 | Interpreter code and data |
+| 0010-1100 | Interpreter code and data |
 | 1120-1229 | Z-machine stack, 110 words (the most seen in play is 90) |
 | 1230-1307 | Dispatch tables |
 | 1310-1405 | Memory tables |
@@ -188,6 +188,14 @@ About 20 s of computing per move, plus typing: roughly 6 s of drum transfers
 (page misses) and 14 s of 1301 instructions, about 570 for each Z-instruction.
 `profile.js` shows where the time goes; `cachesim.js` replays Zork's memory accesses
 against other cache designs.
+
+Later (December 2026) Roger Holmes suggested shorter code for the busiest routines,
+using the Mill Switch's binary versions of functions 76 (add one to a store word) and
+78 (compare without changing B): FETCHB adds one to the PC in the store, MEMADDR adds
+straight from its tables, and the frame search counts down with 78. With the same
+trick in RWSPLIT and WWSPLIT, the code shrank by ten words (19 now spare) and the
+nine-move test runs 3.6% faster for Zork I, 4.5% for Zork II and 4.3% for Zork III,
+with every Z-instruction and all the output unchanged.
 
 ## Stage 5: save, restore, restart
 
@@ -230,7 +238,7 @@ then restarts: 13,582 instructions.
 ## Stage 6: the installation tape
 
 `mktape.js` makes `zork-tape.MTF`: the loader (`loader.asm`), the drums and the
-interpreter, 177 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
+interpreter, 176 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
 tape on deck 1, a blank tape on deck 2, three bootstrap words at IAS 0000-0002, CR1 =
 004000, Start. About 26 seconds later Zork types its opening.
 

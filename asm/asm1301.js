@@ -79,7 +79,7 @@ function assemble(src, predefined = {}) {
   for (const [k, v] of Object.entries(predefined)) syms[k.toUpperCase()] = { value: v };
 
   const OPS = { LDB: 37, STB: 42, STA: 41, CLR: 40, AND: 35, OR: 36, DLD: 60, DADD: 62, DSUB: 63, DINC: 66, DDEC: 67,
-    HLD: 70, HADD: 72, HSUB: 73, SRB: 57, SLB: 55, SRBC: 59, STC: 43, MOD: 28, ENTER: 41 };
+    HLD: 70, HADD: 72, HSUB: 73, SRB: 57, SLB: 55, SRBC: 59, STC: 43, HINC: 76, HDEC: 77, HCMP: 78, MOD: 28, ENTER: 41 };
 
   // Two passes: pass 1 lays out addresses, pass 2 emits.
   let words, listing, segments;
