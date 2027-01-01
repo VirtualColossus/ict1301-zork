@@ -19,7 +19,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const args = process.argv.slice(2);
-const opt = { zf: path.join(__dirname, '..'), sim: null, all: false, width: 72 };
+const opt = { zf: path.join(__dirname, '..'), sim: process.env.FLOSSIE_SIM || null, all: false, width: 72 };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--zf') opt.zf = args[++i];
   else if (args[i] === '--sim') opt.sim = args[++i];
@@ -42,8 +42,9 @@ for (let d = 0; d < 3; d++) {
 
 // ---- text pointers, found the way the interpreter will find them
 const C = L.constants;
-const pageWord = p => 70 * p;
-const byte = a => parseInt(drum[pageWord(a >> 8) + ((a & 255) >> 2)].substr(4 + 2 * (a & 3), 2), 16);
+// memory: page p at word 60p, five bytes a word in digits 3-12 (digits 1-2 the byte count)
+const pageWord = p => 60 * p;
+const byte = a => parseInt(drum[pageWord(a >> 8) + Math.floor((a & 255) / 5)].substr(2 + 2 * ((a & 255) % 5), 2), 16);
 const word = a => (byte(a) << 8) | byte(a + 1);
 function ptrInMemory(a) {
   const i = parseInt((word(a) & 0x7fff).toString(16), 10);

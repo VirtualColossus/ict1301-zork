@@ -107,14 +107,21 @@ and reads of written values after their page has been evicted and read again. It
 checks every value read, and after `MEMFLUSH` it checks every byte of memory on the
 drum. Five different seeds all pass.
 
+The test now runs the current memory routines: five bytes a word, pages 60 words
+apart and five frames of 60 words, with `MEMFLUSH` taken from overlay 5 in
+`ovl.asm`. Since January 2027 it also reads and writes words that straddle two drum
+words, and bytes 254 and 255 (the last full word of a page and its one-byte word).
+Five seeds, and a run of 229 operations, all pass.
+
 `stage2-store.csv` runs the same test in the simulator: import it, Mill Switch on
-Hex, Start. After about 6 seconds the Flexowriter types **PASS** (or **FAIL** if any
+Hex, Start. After about 3.5 seconds the Flexowriter types **PASS** (or **FAIL** if any
 value read was wrong).
 
-A read from a cached page takes about 1.3 ms; a page not in the cache adds one
-drum transfer of 7 decades (about 10 ms on average, 4 to 15 ms depending on where the drum
-is in its turn), and another if the page it replaces has to be written back.
-IAS used by the test: program 0100–0388, tables 0600–0862, frames 1100–1739.
+With the stage 2 design (eight frames, pages 70 words apart) a read from a cached page
+took about 1.3 ms; a page not in the cache added one drum transfer of 7 decades (about
+10 ms on average, 4 to 15 ms depending on where the drum is in its turn), and another if
+the page it replaced had to be written back. IAS used by the test now: program
+0100–0390, tables 0600–0715, frames 1100–1399.
 
 ## Stage 3: the Z-machine
 

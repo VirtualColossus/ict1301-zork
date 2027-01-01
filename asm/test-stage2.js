@@ -17,7 +17,7 @@ const { execFileSync } = require('child_process');
 const { assemble } = require('./asm1301');
 
 const args = process.argv.slice(2);
-const opt = { zf: path.join(__dirname, '..'), sim: null, seed: 1, ops: 150, hits: false };
+const opt = { zf: path.join(__dirname, '..'), sim: process.env.FLOSSIE_SIM || null, seed: 1, ops: 150, hits: false };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--zf') opt.zf = args[++i];
   else if (args[i] === '--sim') opt.sim = args[++i];
@@ -37,9 +37,11 @@ for (let d = 0; d < 3; d++) {
   const h = rows.findIndex(r => r.startsWith(`Drum ${d},`));
   for (let a = 0; a < 1200; a++) { const row = rows[h + 1 + a].split(','); for (let b = 1; b <= 10; b++) drum0.push(row[b].replace('-', '')); }
 }
-const pageWord = p => 70 * p;
+// page p at word 60p, five bytes a word in digits 3-12 (digits 1-2 the byte count)
+const pageWord = p => 60 * p;
+const byteAt = (drum, a) => parseInt(drum[pageWord(a >> 8) + Math.floor((a & 255) / 5)].substr(2 + 2 * ((a & 255) % 5), 2), 16);
 const mem = [];
-for (let a = 0; a < C.imageBytes; a++) mem.push(parseInt(drum0[pageWord(a >> 8) + ((a & 255) >> 2)].substr(4 + 2 * (a & 3), 2), 16));
+for (let a = 0; a < C.imageBytes; a++) mem.push(byteAt(drum0, a));
 
 // ---- operations
 let seed = opt.seed;
@@ -49,14 +51,19 @@ const dynTop = C.dynamicBytes - 2;
 const written = [];
 for (let i = 0; i < opt.ops && opt.hits; i++) ops.push([i % 2 ? 1 : 2, 0x5000 + rnd(250), 0]);
 for (let i = 0; i < opt.ops && !opt.hits; i++) {
-  const r = rnd(10);
+  const r = rnd(12);
   let a;
   if (r < 3) { a = rnd(C.imageBytes - 1); ops.push([rnd(2) ? 1 : 2, a, 0]); }                          // anywhere
   else if (r < 5) { a = rnd(dynTop); const v = rnd(65536); ops.push([rnd(2) ? 3 : 4, a, v]); written.push(a); }  // write
   else if (r < 7 && written.length) { a = written[rnd(written.length)]; ops.push([rnd(2) ? 1 : 2, a, 0]); }      // read back
-  else { a = 256 * rnd(C.pages - 1) + 252 + rnd(4); if (a >= C.imageBytes - 1) a = 255; ops.push([2, a, 0]); }  // page edges
+  else if (r < 10) { a = 256 * rnd(C.pages - 1) + 252 + rnd(4); if (a >= C.imageBytes - 1) a = 255; ops.push([2, a, 0]); }  // page edges
+  else if (r < 11) { a = 256 * rnd(C.pages - 1) + 5 * rnd(51) + 4; ops.push([2, a, 0]); }                             // word edges
+  else { a = 256 * rnd(C.dynamicPages) + 5 * rnd(51) + 4; if (a > dynTop) a = 4; ops.push([4, a, rnd(65536)]); written.push(a); }  // writes across words
 }
-if (!opt.hits) ops.push([4, 255, 0xBEEF], [2, 255, 0], [3, 0x2BFF, 0x5A], [2, 0x2BFE, 0]);   // straddling a page, last dynamic byte
+// straddling a page, a word edge, byte 254-255 (the last full word and the one-byte word), the last dynamic byte
+const lastDyn = C.dynamicBytes - 1;
+if (!opt.hits) ops.push([4, 255, 0xBEEF], [2, 255, 0], [4, 0x109, 0x1234], [2, 0x109, 0], [4, 0x1FE, 0xCAFE], [2, 0x1FE, 0], [1, 0x1FF, 0],
+  [3, lastDyn, 0x5A], [2, lastDyn - 1, 0]);
 const expect = [];
 for (const [op, a, v] of ops) {
   if (op === 1) expect.push(mem[a]);
@@ -67,7 +74,7 @@ for (const [op, a, v] of ops) {
 
 // ---- driver
 const hex = (n, d) => n.toString(16).toUpperCase().padStart(d, '0');
-// IAS: program 0100-0599, tables 0600-0862, operations 0870-1099, frames 1100-1739, results 1740+
+// IAS: program 0100-0599, tables 0600-0869, operations 0870-1099, frames 1100-1399 (five of 60 words), results 1740+
 const OPS = 870, RES = 1740;
 if (OPS + ops.length + 1 > 1100 || RES + ops.length > 2000) throw new Error('too many operations (225 at most)');
 let driver = `
@@ -153,6 +160,8 @@ I:      DEC  0
 OPW:    WORD 000000000000
 OPC:    WORD 000000000000
 K2:     DEC  2
+KFFH:   WORD 0000000000FF   ; (zdata.asm has these in the interpreter)
+K8:     DEC  8
 OPS     EQU  ${OPS}
 RES     EQU  ${RES}
         ORG  ${OPS}
@@ -160,11 +169,18 @@ RES     EQU  ${RES}
 ops.forEach(([op, a, v], i) => { driver += `        WORD 0${op}${hex(a, 5)}0${hex(expect[i] === null ? v : expect[i], 4)}\n`; });
 driver += '        WORD 000000000000\n';
 
-execFileSync('node', [path.join(__dirname, 'gen-memtables.js'), layoutFile, path.join(__dirname, 'memtables.asm')], { stdio: 'inherit' });
+execFileSync('node', [path.join(__dirname, 'gen-memtables.js'), layoutFile, path.join(__dirname, 'memtables.asm'),
+  '--base', '600', '--frames', '1100', '--nfr', '5'], { stdio: 'inherit' });
 const read = f => ({ file: f, text: fs.readFileSync(path.join(__dirname, f), 'utf8') });
-const prog = assemble([{ file: 'driver.asm', text: driver }, { file: 'org', text: '        ORG 200\n' }, read('mem.asm'), read('common.asm'), read('memtables.asm')]);
+// MEMFLUSH lives in overlay 5 (ovl.asm): take its source and assemble it with the rest
+const ovl = fs.readFileSync(path.join(__dirname, 'ovl.asm'), 'utf8').replace(/\r\n/g, '\n');
+const mf = ovl.slice(ovl.indexOf('MEMFLUSH: ENTER LMF'), ovl.lastIndexOf('        ENDSEG')) + 'LMF:    WORD 000000000000\n';
+const prog = assemble([{ file: 'driver.asm', text: driver }, { file: 'org', text: '        ORG 200\n' }, read('mem.asm'), read('common.asm'),
+  { file: 'memflush (from ovl.asm)', text: mf }, read('memtables.asm')]);
+const tabEnd = Math.max(...[...prog.words.keys()].filter(a => a >= 600 && a < OPS));
+if (prog.symbols.MEMTEND > OPS) throw new Error(`memory tables run to ${prog.symbols.MEMTEND}, into the operations at ${OPS}`);
 const codeEnd = Math.max(...[...prog.words.keys()].filter(a => a < 600));
-console.log(`assembled: driver and mem.asm 0100-${codeEnd}, ${ops.length} operations at ${OPS}`);
+console.log(`assembled: driver and mem.asm 0100-${codeEnd}, tables 0600-${tabEnd}, ${ops.length} operations at ${OPS}`);
 fs.writeFileSync(path.join(__dirname, 'stage2.txt'), prog.text);
 execFileSync('node', [path.join(opt.zf, 'headless/addprogram.js'), storeCsv, path.join(__dirname, 'stage2.txt'), path.join(__dirname, 'stage2-store.csv'), '--start', '100'], { stdio: 'inherit' });
 
@@ -185,7 +201,7 @@ if (opt.sim) {
   // dynamic memory on the drum after MEMFLUSH
   let memBad = 0;
   for (let a = 0; a < C.imageBytes; a++) {
-    const got = parseInt(dump.drum[pageWord(a >> 8) + ((a & 255) >> 2)].substr(4 + 2 * (a & 3), 2), 16);
+    const got = byteAt(dump.drum, a);
     if (got !== mem[a] && memBad++ < 5) console.log(`FAIL drum byte ${hex(a, 5)}: ${hex(got, 2)} want ${hex(mem[a], 2)}`);
   }
   const writes = ops.length - reads;
