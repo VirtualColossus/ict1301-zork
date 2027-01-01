@@ -28,7 +28,8 @@ KSEP1:  WORD 00000000002E
 KSEP2:  WORD 00000000002C
 KSEP3:  WORD 000000000022
 KNDYN:  DEC  46
-KNRB:   DEC  14   ; tape blocks that hold dynamic memory
+NRB     EQU  14   ; runs of 20 decades that hold dynamic memory
+COPYD   EQU  3260   ; drum decade of RESTART's copy of them
 KMAGIC: WORD 5A4F524B003F   ; ZORK and the release
 OVLT:   WORD 000000000000   ; overlay n: 81 OVLA / decades, drum decade
         DRUMRD OVLA, 11, 3178

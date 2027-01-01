@@ -173,7 +173,7 @@ characters of output.
 
 | IAS | Use |
 |---|---|
-| 0010-1071 | Interpreter code and data |
+| 0010-1070 | Interpreter code and data |
 | 1080-1189 | Z-machine stack, 110 words (the most seen in play is 90) |
 | 1190-1267 | Dispatch tables |
 | 1270-1385 | Memory tables |
@@ -216,7 +216,9 @@ were interleaved and MEMFLUSH moved into overlay 5 to make room, leaving 8 words
 With a fifth frame the nine-move test needs about a quarter fewer drum transfers, and
 runs 10.5% faster for Zork I, 10.2% for Zork II and 5.6% for Zork III, with every
 Z-instruction and all the output unchanged. The drum images shrink by 2,700 to 2,900
-words, and the installation tapes by 15 to 17 blocks.
+words, and the installation tapes by 15 to 17 blocks. That left room on the drum for
+RESTART's copy of dynamic memory again (see Stage 5); restart's constants moved into
+overlay 5 with it, leaving 9 words spare.
 
 ## Stage 5: save, restore, restart
 
@@ -234,15 +236,16 @@ Zork says "Failed.".
 release, reads each page into frame 0 and writes it to the drum, then restores the
 stack and pointers and carries on from the save ("Ok.").
 
-**RESTART** rewinds the installation tape on deck 1, skips its loader block, reads
-the blocks that hold dynamic memory into IAS 1600 (inside the page frames, where the
-tape's drum orders expect them) and obeys each block's drum order, then empties the
-page cache and starts again. About 10 seconds, most of it rewinding. (The first
-version copied dynamic memory back from a spare copy on the drum; Zork II and III
-had no room for one, so all three games reload from tape. With five bytes a word a
-copy would now fit, but restart still uses the tape.)
+**RESTART** copies dynamic memory back from a spare copy on the drum, 20 decades at a
+time through the page frames, then empties the page cache and starts again: about
+2 seconds. The installation tape's loader makes the copy, after the overlays, with
+pairs of one-word blocks whose `81` and `80` orders it obeys (see INSTALL-TAPE.md).
+The first version also restarted from a drum copy. At four bytes a word Zork II and III
+had no room for one, so from then until January 2027 restart rewound the installation
+tape on deck 1 and read those blocks again (about 10 seconds, and the tape had to stay
+on deck 1). Five bytes a word made room for the copy again.
 
-Each block's drum transfer waits until the tape has finished with the block (Read
+Each save or restore block's drum transfer waits until the tape has finished with the block (Read
 or Write Unit Ready, then Deck Address Ready), as the manual requires.
 
 
@@ -253,16 +256,16 @@ node test-play.js --sim ... --keys "open mailbox\ntake leaflet\nsave\nnorth\ndro
 ```
 
 The harness loads a blank tape on deck 2 (`--mag 2:blank`). It matches the reference
-(which saves and restores in the same way): 11,050 instructions. Restart needs the
-installation tape on deck 1, so it is tested by `test-tape.js`, which saves, restores,
-then restarts: 13,582 instructions.
+(which saves and restores in the same way): 11,050 instructions. The copy that
+restart uses is made by the tape's loader, so restart is tested by `test-tape.js`, which
+loads from the tape, then saves, restores and restarts: 13,582 instructions.
 
 ## Stage 6: the installation tape
 
 `mktape.js` makes `zork-tape.MTF`: the loader (`loader.asm`), the drums and the
-interpreter, 161 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
+interpreter, 189 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
 tape on deck 1, a blank tape on deck 2, three bootstrap words at IAS 0000-0002, CR1 =
-004000, Start. About 24 seconds later Zork types its opening.
+004000, Start. About 26 seconds later Zork types its opening.
 
 Three boot cards (`mkcards.js`, `zork-boot-cards.json`) do the same without the
 console: Initial Orders reads them in its IAS-only mode (Manual Indicator 29), checks

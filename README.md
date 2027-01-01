@@ -26,8 +26,7 @@ The ready-made files are in [`dist/`](dist). In Virtual Flossie:
 
 1. Set the **Mill Switch** to **Hex**.
 2. Load `zork-tape.MTF` on **tape drive 1**, without a writing ring, and a **blank tape**
-   on drive 2 for saved games. Leave the tape on drive 1 while you play: `restart`
-   reloads the game from it (about 10 seconds).
+   on drive 2 for saved games.
 3. Open the **Flexowriter** window.
 4. Put the **ZORK1BOOT** cards (`zork-boot-cards.json`, in the **Zork** card drawer) in the card reader, set
    **Manual Indicator 29** only, press **Initial Orders**, then **Start**.
@@ -39,8 +38,7 @@ without cards: [docs/INSTALL-TAPE.md](docs/INSTALL-TAPE.md).
 ### Zork II and Zork III
 
 Zork II and III run on the same interpreter. Use `zork2-tape.MTF` and the **ZORK2BOOT**
-cards (`zork2-boot-cards.json`), or `zork3-tape.MTF` and **ZORK3BOOT**, in the same way,
-and leave the tape on drive 1 while you play, as for Zork I.
+cards (`zork2-boot-cards.json`), or `zork3-tape.MTF` and **ZORK3BOOT**, in the same way.
 
 ## What's here
 
@@ -105,6 +103,15 @@ FLOSSIE_SIM=/path/to/simulator npm test
 FLOSSIE_SIM=/path/to/simulator npm run test:zork2
 FLOSSIE_SIM=/path/to/simulator npm run test:zork3
 ```
+
+In Windows PowerShell, set the variable first:
+
+```
+$env:FLOSSIE_SIM = 'C:\path\to\simulator'
+npm test
+```
+
+Each test also takes `--sim /path/to/simulator` instead of the variable.
 
 | Test | Checks |
 |---|---|

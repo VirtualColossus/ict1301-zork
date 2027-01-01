@@ -27,14 +27,15 @@ function build(opt) {
   const R = L.regions, C = L.constants;
   const nfr = opt.nfr || parseInt(process.env.ZNFR, 10) || 5;
 
+  const nrb = Math.ceil(C.dynamicPages * 6 / 20);
   const read = f => ({ file: f, text: fs.readFileSync(path.join(dir, f), 'utf8') });
   const CODE = 10;
-  const make = (ovlSize, ovlDrum, memtSize = 110, tabSize = 80) => {
+  const make = (ovlSize, ovlDrum, memtSize = 110, tabSize = 80, copyDec = 0) => {
     // IAS from the top down
     const WB = 2000 - 30, BUF = WB - 10;
     const abWords = Math.ceil(R.abbrevs.words / 10) * 10;
     const ABBASE = BUF - abWords;
-    const FRAMES = Math.min(ABBASE - 60 * nfr, 1600);   // RESTART's tape blocks (1600-1801) must land in the frames
+    const FRAMES = ABBASE - 60 * nfr;
     const OVLA = FRAMES - ovlSize;
     const MEMT = Math.floor((OVLA - memtSize) / 10) * 10;     // tables start on a 0 so their sizes stay put
     const TABLES = Math.floor((MEMT - tabSize) / 10) * 10;
@@ -74,7 +75,8 @@ KSEP1:  WORD ${hex(seps[0], 12)}
 KSEP2:  WORD ${hex(seps[1], 12)}
 KSEP3:  WORD ${hex(seps[2], 12)}
 KNDYN:  DEC  ${C.dynamicPages}
-KNRB:   DEC  ${Math.ceil(C.dynamicPages * 6 / 20)}   ; tape blocks that hold dynamic memory
+NRB     EQU  ${nrb}   ; runs of 20 decades that hold dynamic memory
+COPYD   EQU  ${copyDec}   ; drum decade of RESTART's copy of them
 KMAGIC: WORD 5A4F524B${hex(C.release !== undefined ? C.release : L.story.release, 4)}   ; ZORK and the release
 ${ovlt}`;
     fs.writeFileSync(path.join(dir, 'zconst.asm'), zconst);
@@ -100,9 +102,11 @@ BOOT:   DRUMRD ABBASE, ${abWords / 10}, ${R.abbrevs.startDecade}   ; abbreviatio
   const ovlDrum = {};
   let d = Math.ceil(L.free.start / 10);
   for (const k of Object.keys(prog.segments).sort()) { ovlDrum[k] = { decades: Math.ceil(sizes[k] / 10), decade: d }; d += Math.ceil(sizes[k] / 10); }
-  if (d * 10 > 36000) throw new Error('overlays do not fit on the drum');
+  // RESTART's copy of dynamic memory (the first nrb x 20 decades), on a multiple of 20 decades
+  const copyDec = Math.ceil(d / 20) * 20;
+  if ((copyDec + 20 * nrb) * 10 > 36000) throw new Error('the overlays and the copy of dynamic memory do not fit on the drum');
   // pass 2: for real
-  const built = make(ovlSize, ovlDrum, memtSize, tabSize);
+  const built = make(ovlSize, ovlDrum, memtSize, tabSize, copyDec);
   prog = built.prog;
   const map = built.map;
   const codeEnd = Math.max(...[...prog.words.keys()].filter(a => a < map.ZSTK + (opt.stack || 110)));
@@ -110,12 +114,13 @@ BOOT:   DRUMRD ABBASE, ${abWords / 10}, ${R.abbrevs.startDecade}   ; abbreviatio
   const tabEnd = map.TABLES + tabSize - 1, memtEnd = map.MEMT + memtSize - 1;
   if (codeEnd >= map.ZSTK) throw new Error(`code runs into the stack: ends at ${codeEnd}, stack from ${map.ZSTK} (${codeEnd - map.ZSTK + 1} words too many)`);
   for (const [k, m] of Object.entries(prog.segments)) if (Math.max(...m.keys()) >= map.FRAMES) throw new Error(`overlay ${k} too big`);
-  if ((map.FRAMES > 1600 || 1600 + 202 > map.ABBASE)) throw new Error('RESTART reads tape blocks into 1600-1801, which must be inside the page frames');
+  if (map.OVLA > 1600 || 1600 + 202 > map.ABBASE) throw new Error('the loader reads tape blocks into 1600-1801, which must be above the IAS words it loads and below the abbreviations');
   const free = map.ZSTK - codeEnd - 1;
   const summary = `IAS: code and data 00${CODE}-${codeEnd} (${free} words spare), Z-stack ${map.ZSTK}-${map.TABLES - 1}, dispatch ${map.TABLES}-${tabEnd}, ` +
     `memory tables ${map.MEMT}-${memtEnd}, overlays ${map.OVLA}-${map.FRAMES - 1}, frames ${map.FRAMES}-${map.ABBASE - 1} (${nfr}), ` +
     `abbreviations ${map.ABBASE}-${map.BUF - 1}, buffers ${map.BUF}-1999\n` +
-    `Overlays: ` + Object.keys(ovlDrum).sort().map(k => `${k} ${sizes[k]} words at drum decade ${ovlDrum[k].decade}`).join(', ');
+    `Overlays: ` + Object.keys(ovlDrum).sort().map(k => `${k} ${sizes[k]} words at drum decade ${ovlDrum[k].decade}`).join(', ') +
+    `\nRESTART's copy of dynamic memory: drum decades ${copyDec}-${copyDec + 20 * nrb - 1}`;
 
   // store CSV: the Zork drums, the overlays on the drum, the program in the IAS, CR1
   const rows = fs.readFileSync(G.store(opt.zf), 'utf8').split('\n');
@@ -134,10 +139,13 @@ BOOT:   DRUMRD ABBASE, ${abWords / 10}, ${R.abbrevs.startDecade}   ; abbreviatio
       setWord(`Drum ${Math.floor(dw / 12000)}`, dw % 12000, w.l + w.r);
     }
   }
+  // the copy of dynamic memory
+  const getWord = (dw) => { const h = rows.findIndex(r => r.startsWith(`Drum ${Math.floor(dw / 12000)},`)); const a = dw % 12000; return rows[h + 1 + Math.floor(a / 10)].split(',')[1 + (a % 10)].replace('-', ''); };
+  for (let w = 0; w < 200 * nrb; w++) { const dw = copyDec * 10 + w; setWord(`Drum ${Math.floor(dw / 12000)}`, dw % 12000, getWord(w)); }
   const reg = rows[1].split(',');
   reg[4] = '004' + dec(CODE, 3); reg[5] = '000000'; reg[6] = '000000';
   rows[1] = reg.join(',');
-  return { prog, map, summary, csv: rows.join('\n'), ovlDrum, sizes };
+  return { prog, map, summary, csv: rows.join('\n'), ovlDrum, sizes, copyDec, nrb };
 }
 
 module.exports = { build };

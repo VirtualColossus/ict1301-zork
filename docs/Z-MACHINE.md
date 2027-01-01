@@ -113,8 +113,10 @@ position, then the pages of dynamic memory (46 blocks for Zork I, 47 for Zork II
 Zork III). It is not a Quetzal file, and `restore` reads only tapes written this way by
 the same game and release.
 
-**RESTART reloads from tape.** There is no spare copy of dynamic memory on the drums, so
-`restart` reads it back from the installation tape on deck 1, which must stay mounted.
+**RESTART copies from the drum.** The installation tape's loader keeps a copy of dynamic
+memory on the drum, after the overlays, and `restart` copies it back (about 2 seconds).
+Until January 2027 there was no room for the copy, and `restart` read dynamic memory back
+from the installation tape on deck 1, which had to stay mounted.
 
 ## Limits
 
@@ -123,7 +125,7 @@ the same game and release.
 | Story file version | 3 only |
 | Z-machine stack | 110 words, for values and call frames together. The deepest seen in play is 90. |
 | Pages of memory in the IAS at once | 4 of 256 bytes, the rest paged from the drum |
-| Drum space | The game's memory, its converted text, the tables and the interpreter's overlays must fit in the 36,000 words of the three main drum bands. Zork I uses about 29,820, Zork II about 32,410 and Zork III about 31,200, with RESTART reloading from tape rather than keeping a copy on the drum. |
+| Drum space | The game's memory, its converted text, the tables and the interpreter's overlays must fit in the 36,000 words of the three main drum bands. Zork I uses about 32,800, Zork II about 35,400 and Zork III about 34,200, including RESTART's copy of dynamic memory (2,800 to 3,000 words). |
 | Line width | 72 characters |
 
 ## What hasn't been done
@@ -147,5 +149,4 @@ record the program counter of every Z-instruction the 1301 obeys, and compare th
 with the reference. For a nine-move game they agree on all 14,135 instructions and every
 character typed. Further tests cover saving and restoring on tape, restarting, and
 loading the whole game from the tape and boot cards. Zork II and Zork III pass the
-same tests, including 31-move sessions (40,130 and 38,894 instructions) and restarting
-from tape; they are the first games to execute `pull`.
+same tests, including 31-move sessions (40,130 and 38,894 instructions) and restarting; they are the first games to execute `pull`.

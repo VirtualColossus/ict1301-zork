@@ -7,6 +7,8 @@
  * Block 1    the loader (loader.asm), read into IAS 1820 by the bootstrap
  * Blocks 2-  the drums, 20 decades a block, each led by the 80 order that
  *            writes it to the drum (the loader obeys it)
+ * Then       pairs of one-word blocks, 81 1610 20dddd and 80 1610 20cccc, that the
+ *            loader obeys to copy dynamic memory for RESTART (to decade KCOPY)
  * Then       the interpreter's IAS words, led by C00000 00aaaa (copy to aaaa)
  * Last       a jump to 0010, which starts Zork
  *
@@ -45,7 +47,8 @@ function makeTape(opt = {}) {
     for (let a = 0; a < 1200; a++) { const row = rows[h + 1 + a].split(','); for (let k = 1; k <= 10; k++) drum.push(row[k].replace('-', '')); }
   }
   let lastDec = 0;
-  for (let w = 0; w < drum.length; w++) if (drum[w] !== '000000000000') lastDec = Math.floor(w / 10);
+  // up to the overlays: RESTART's copy of dynamic memory is made by the loader (below)
+  for (let w = 0; w < 10 * b.copyDec; w++) if (drum[w] !== '000000000000') lastDec = Math.floor(w / 10);
   for (let d = 0; d <= lastDec; d += 20) {
     const n = Math.min(20, lastDec + 1 - d);
     const blk = ['80' + '1601' + String(n).padStart(2, '0') + String(d).padStart(4, '0')];
@@ -53,6 +56,16 @@ function makeTape(opt = {}) {
     blocks.push(blk);
   }
   const drumBlocks = blocks.length - 1;
+
+  // RESTART's copy: one-word blocks the loader obeys, reading each run of 20
+  // decades of dynamic memory into 1610-1809 and writing it at the copy. (A
+  // one-word block fills only 1600-1601, with its order and end marker.)
+  const dd = n => String(n).padStart(4, '0');
+  for (let k = 0; k < b.nrb; k++) {
+    blocks.push(['81' + '1610' + '20' + dd(20 * k)]);
+    blocks.push(['80' + '1610' + '20' + dd(b.copyDec + 20 * k)]);
+  }
+  const copyBlocks = 2 * b.nrb;
 
   // the interpreter's IAS words below the overlay area, in runs of up to 200
   const ias = [...b.prog.words.keys()].filter(a => a < b.map.OVLA).sort((x, y) => x - y);
@@ -74,9 +87,9 @@ function makeTape(opt = {}) {
   const lines = [];
   for (const blk of blocks) lines.push('**BLOCK START**', ...blk, END, '**BLOCK END**', '');
   const words = blocks.reduce((s, x) => s + x.length + 1, 0);
-  const secs = blocks.length * 0.0188 + words * 0.000533 + drumBlocks * 0.018 + 2;
+  const secs = blocks.length * 0.0188 + words * 0.000533 + (drumBlocks + copyBlocks) * 0.018 + 2;
   const summary = `${blocks.length} blocks, ${words} words: the loader (${loader.length} words), ${drumBlocks} drum blocks ` +
-    `(decades 0-${lastDec}), ${blocks.length - drumBlocks - 2} IAS blocks (${iasWords} words), the start. About ${Math.round(secs)} s to load.`;
+    `(decades 0-${lastDec}), ${copyBlocks} copy blocks, ${blocks.length - drumBlocks - copyBlocks - 2} IAS blocks (${iasWords} words), the start. About ${Math.round(secs)} s to load.`;
   return { text: lines.join('\n'), summary, build: b, blocks };
 }
 

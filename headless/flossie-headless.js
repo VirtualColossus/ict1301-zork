@@ -46,10 +46,17 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--fast-flexo') opt.fastFlexo = true;
   else if (a === '--dump') opt.dump = args[++i];
   else if (a === '--tape-loopback') opt.loopback = true;
-  else if (a === '--mag') { const [d, f, ring] = args[++i].split(':'); opt.mags.push({ deck: +d, file: f, ring }); }
+  else if (a === '--mag') {   // D:file[:ring]; the file may have a drive letter (C:/...)
+    const m = args[++i].match(/^(\d+):(.+?)(?::(ring))?$/);
+    if (!m) { console.error('--mag needs D:file[:ring]'); process.exit(1); }
+    opt.mags.push({ deck: +m[1], file: m[2], ring: m[3] });
+  }
   else if (a === '--ias') { for (const p of args[++i].split(',')) { const [ad, w] = p.split('='); opt.ias.push([parseInt(ad, 10), w.toUpperCase()]); } }
   else if (a === '--save-tapes') opt.saveTapes = args[++i];
-  else if (a === '--watch') { const [ad, f] = args[++i].split(':'); opt.watch = { addr: parseInt(ad, 10), file: f, values: [] }; }
+  else if (a === '--watch') {   // ADDR:file, split at the first colon only
+    const s = args[++i], c = s.indexOf(':');
+    opt.watch = { addr: parseInt(s.slice(0, c), 10), file: s.slice(c + 1), values: [] };
+  }
   else progFile = a;
 }
 if (!opt.sim) { console.error('usage: node flossie-headless.js --sim <simulator dir> program.txt [options]'); process.exit(1); }

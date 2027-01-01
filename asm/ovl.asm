@@ -955,42 +955,39 @@ ZRESTART: CALL RESETMEM
         CLR  PCVAL
         J    MAIN
 
-; RESETMEM - dynamic memory back to the game as loaded, from the installation
-; tape on deck 1 (the drums have no room for a copy): rewind it, pass over
-; the loader block, then read the first KNRB drum blocks into TBUF, each led
-; by the 80 order that writes it to the drum, and obey that order, as the
-; loader does. The blocks pass through the page frames: empty the cache after.
-TBUF    EQU  1600               ; where the tape's 80 orders expect the block
+; RESETMEM - dynamic memory back to the game as loaded, from the copy the
+; installation tape put on the drum after the overlays (KCOPY): KNRB runs of
+; 20 decades, each read into the page frames and written back at decade 20k.
+; Both areas start on a multiple of 20 decades, so no transfer crosses a
+; drum section. The frames are overwritten: empty the cache after.
 RESETMEM: ENTER LRM
-        RAW  390051             ; rewind deck 1
-RMRW:   JI   81, RMBLK0
-        J    RMRW
-RMBLK0: DBL  390021, TBUF       ; the loader block, not wanted
-        CALL TWAIT1
-        CLR  SVP
-RMBLK:  DBL  390021, TBUF       ; a drum block
-        CALL TWAIT1
-        LDB  TBUF               ; obey its 80 order
-        STB  RMSL
-        J    RMSL
-RMNEXT: DINC SVP
-        DLD  SVP
+        CLR  SVP                ; decade offset, 0, 20, 40, ...
+        CLR  SVK                ; runs done
+RMRUN:  DLD  SVP
+        DADD KCOPY
+        STB  SVD
+        LDB  KRD20              ; copy -> frames
+        OR   SVD
+        STB  RMSL1
+        J    RMSL1
+RMGOT:  LDB  KWR20              ; frames -> dynamic memory
+        OR   SVP
+        STB  RMSL2
+        J    RMSL2
+RMPUT:  DLD  SVP
+        DADD K20
+        STB  SVP
+        DINC SVK
+        DLD  SVK
         DSUB KNRB
         JI   1, RMEND
-        J    RMBLK
+        J    RMRUN
 RMEND:  CALL CACHEOFF
         RET  LRM
-RMSL:   WORD 000000000000
-        J    RMNEXT
-
-; TWAIT1 - wait until deck 1 has read its block and come to rest
-TWAIT1: ENTER LT1
-TW1:    JI   72, TW1B
-        J    TW1
-TW1B:   JI   81, TW1OK
-        J    TW1B
-TW1OK:  RET  LT1
-LT1:    WORD 000000000000
+RMSL1:  WORD 000000000000
+        J    RMGOT
+RMSL2:  WORD 000000000000
+        J    RMPUT
 
 ; CACHEOFF - forget every cached page (they have been written back or replaced)
 CACHEOFF: ENTER LCO
@@ -1068,6 +1065,10 @@ LAF:    WORD 000000000000
 KHB5:   DEC  HBUF+5
 KRDA:   DRUMRD FRAMES, 6, 0
 KWRA:   DRUMWR FRAMES, 6, 0
+KRD20:  DRUMRD FRAMES, 20, 0
+KNRB:   DEC  NRB
+KCOPY:  DEC  COPYD
+KWR20:  DRUMWR FRAMES, 20, 0
 HBUF    EQU  FRAMES+120
 ; ---------------------------------------------------------------------
 ; MEMFLUSH - write back every changed frame

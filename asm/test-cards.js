@@ -17,7 +17,7 @@ const { ZRef } = require('./zref');
 const G = require('./game');
 
 const args = process.argv.slice(2);
-const opt = { zf: path.join(__dirname, '..'), sim: null, keys: G.keys.cards };
+const opt = { zf: path.join(__dirname, '..'), sim: process.env.FLOSSIE_SIM || null, keys: G.keys.cards };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--zf') opt.zf = args[++i];
   else if (args[i] === '--sim') opt.sim = args[++i];

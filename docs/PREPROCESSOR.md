@@ -34,9 +34,10 @@ for another game).
 ## Layout (Zork I)
 
 Zork's data fills the main drums up to word 29187, and the interpreter's five overlays
-follow it, to word 29819. The reserved bands are untouched. There is no spare copy of
-dynamic memory for RESTART: it reloads from the installation tape (see
-[INSTALL-TAPE.md](INSTALL-TAPE.md)). The same goes for all three games.
+follow it, to word 29819. The build (`asm/build.js`) then puts RESTART's copy of dynamic
+memory on the next multiple of 20 decades; the installation tape's loader makes the copy
+(see [INSTALL-TAPE.md](INSTALL-TAPE.md)). The reserved bands are untouched. All three
+games are laid out this way.
 
 | Region | Drum words | Words |
 |---|---|---|
@@ -44,8 +45,10 @@ dynamic memory for RESTART: it reloads from the installation tape (see
 | The rest of memory, pages 45–274 | 02700–16499 | 13,800 |
 | Flexowriter text | 16500–26265 | 9,766 |
 | String, abbreviation, dictionary, keyboard and character tables | 26270–29187 | 2,918 |
-| The interpreter's five overlays (614 words, each starting on a fresh decade) | 29190–29819 | 630 |
-| Free | 29820–35999 | 6,180 |
+| The interpreter's five overlays (615 words, each starting on a fresh decade) | 29190–29819 | 630 |
+| Unused, so that the copy starts on a multiple of 20 decades | 29820–29999 | 180 |
+| RESTART's copy of decades 0–279 (dynamic memory) | 30000–32799 | 2,800 |
+| Free | 32800–35999 | 3,200 |
 
 `out/zork1-flossie-report.md` lists every table, and `out/zork1-flossie-layout.json`
 gives their formats.
@@ -64,10 +67,9 @@ Saved games go to magnetic tape, which keeps the drum free for the interpreter.
 
 ## Layout (Zork II)
 
-Zork II is bigger. With a drum copy of dynamic memory, as Zork I first had, it would
-need about 35,170 words. At four bytes a word that was about 38,550, 2,550 more than the
-drums hold, which is why RESTART reloads from tape. A copy would fit now, but RESTART
-still uses the tape.
+Zork II is bigger, and only fits with RESTART's copy because of five bytes a word: at
+four bytes a word the copy would have needed about 38,550 words, 2,550 more than the
+drums hold, so until January 2027 RESTART reloaded from the installation tape instead.
 
 | Region | Drum words | Words |
 |---|---|---|
@@ -75,15 +77,15 @@ still uses the tape.
 | The rest of memory, pages 46–293 | 02760–17639 | 14,880 |
 | Flexowriter text | 17640–28796 | 11,157 |
 | String, abbreviation, dictionary, keyboard and character tables | 28800–31777 | 2,978 |
-| The interpreter's five overlays (614 words, each starting on a fresh decade) | 31780–32409 | 630 |
-| Free | 32410–35999 | 3,590 |
+| The interpreter's five overlays (615 words, each starting on a fresh decade) | 31780–32409 | 630 |
+| Unused, so that the copy starts on a multiple of 20 decades | 32410–32599 | 190 |
+| RESTART's copy of decades 0–279 (dynamic memory) | 32600–35399 | 2,800 |
+| Free | 35400–35999 | 600 |
 
 The punctuation rules are the same as for Zork I. Zork II's text has its own
 abbreviations, chosen by the same method.
 
 ## Layout (Zork III)
-
-With a drum copy of dynamic memory Zork III would need about 34,200 words.
 
 | Region | Drum words | Words |
 |---|---|---|
@@ -91,8 +93,9 @@ With a drum copy of dynamic memory Zork III would need about 34,200 words.
 | The rest of memory, pages 50–295 | 03000–17759 | 14,760 |
 | Flexowriter text | 17760–27873 | 10,114 |
 | String, abbreviation, dictionary, keyboard and character tables | 27880–30567 | 2,688 |
-| The interpreter's five overlays (614 words, each starting on a fresh decade) | 30570–31199 | 630 |
-| Free | 31200–35999 | 4,800 |
+| The interpreter's five overlays (615 words, each starting on a fresh decade) | 30570–31199 | 630 |
+| RESTART's copy of decades 0–299 (dynamic memory) | 31200–34199 | 3,000 |
+| Free | 34200–35999 | 1,800 |
 
 ## Text
 
