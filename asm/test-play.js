@@ -18,7 +18,7 @@ const { ZRef } = require('./zref');
 const G = require('./game');
 
 const args = process.argv.slice(2);
-const opt = { zf: path.join(__dirname, '..'), sim: null, nfr: 4, maxSeconds: 3000, fast: true,
+const opt = { zf: path.join(__dirname, '..'), sim: null, nfr: undefined, maxSeconds: 3000, fast: true,
   keys: G.keys.play };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--zf') opt.zf = args[++i];

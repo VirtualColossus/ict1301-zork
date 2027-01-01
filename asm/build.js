@@ -25,7 +25,7 @@ function build(opt) {
   const layoutFile = G.layout(opt.zf);
   const L = JSON.parse(fs.readFileSync(layoutFile));
   const R = L.regions, C = L.constants;
-  const nfr = opt.nfr || 4;
+  const nfr = opt.nfr || parseInt(process.env.ZNFR, 10) || 5;
 
   const read = f => ({ file: f, text: fs.readFileSync(path.join(dir, f), 'utf8') });
   const CODE = 10;
@@ -34,7 +34,7 @@ function build(opt) {
     const WB = 2000 - 30, BUF = WB - 10;
     const abWords = Math.ceil(R.abbrevs.words / 10) * 10;
     const ABBASE = BUF - abWords;
-    const FRAMES = ABBASE - 70 * nfr;
+    const FRAMES = Math.min(ABBASE - 60 * nfr, 1600);   // RESTART's tape blocks (1600-1801) must land in the frames
     const OVLA = FRAMES - ovlSize;
     const MEMT = Math.floor((OVLA - memtSize) / 10) * 10;     // tables start on a 0 so their sizes stay put
     const TABLES = Math.floor((MEMT - tabSize) / 10) * 10;
@@ -74,7 +74,7 @@ KSEP1:  WORD ${hex(seps[0], 12)}
 KSEP2:  WORD ${hex(seps[1], 12)}
 KSEP3:  WORD ${hex(seps[2], 12)}
 KNDYN:  DEC  ${C.dynamicPages}
-KNRB:   DEC  ${Math.ceil(C.dynamicPages * 7 / 20)}   ; tape blocks that hold dynamic memory
+KNRB:   DEC  ${Math.ceil(C.dynamicPages * 6 / 20)}   ; tape blocks that hold dynamic memory
 KMAGIC: WORD 5A4F524B${hex(C.release !== undefined ? C.release : L.story.release, 4)}   ; ZORK and the release
 ${ovlt}`;
     fs.writeFileSync(path.join(dir, 'zconst.asm'), zconst);

@@ -3,29 +3,88 @@
 ; Regenerate with: ZGAME=zork2 node asm/save-generated.js
 ;
 ; memtables.asm - made by gen-memtables.js from zork2-flossie-layout.json
-NFR     EQU 4
-FRAMES  EQU 1600            ; 4 frames of 70 words: 1600-1879
-        ORG 1310
-        ORG 1310
-T4X:    ; 4 x address digit 1
+NFR     EQU 5
+FRAMES  EQU 1580            ; 5 frames of 60 words: 1580-1879
+        ORG 1270
+        ORG 1270
+HEX32:  ; 32 x address digit 1, decimal
+        WORD 000000000000
+        WORD 000000000032
+        WORD 000000000064
+        WORD 000000000096
+        WORD 000000000128
+        WORD 000000000160
+        WORD 000000000192
+        WORD 000000000224
+        WORD 000000000256
+        WORD 000000000288
+        WORD 000000000320
+        WORD 000000000352
+        WORD 000000000384
+        WORD 000000000416
+        WORD 000000000448
+        WORD 000000000480
+        ORG 1286
+SHB:    ; even words: digits to shift for byte 0-4; odd words (NMB): keep all but that byte
+        WORD 000000000008
+        WORD FF00FFFFFFFF
+        WORD 000000000006
+        WORD FFFF00FFFFFF
+        WORD 000000000004
+        WORD FFFFFF00FFFF
+        WORD 000000000002
+        WORD FFFFFFFF00FF
+        WORD 000000000000
+        WORD FFFFFFFFFF00
+NMB     EQU SHB+1
+SHW     EQU SHB+2            ; digits to shift for a word at byte 0-3
+        ORG 1296
+NMW:    ; even words: keep all but the word at byte 0-3; odd words (TR): the byte in the word
+        WORD FF0000FFFFFF
+        WORD 000000000000
+        WORD FFFF0000FFFF
+        WORD 000000000001
+        WORD FFFFFF0000FF
+        WORD 000000000002
+        WORD FFFFFFFF0000
+        WORD 000000000003
         WORD 000000000000
         WORD 000000000004
+TR      EQU NMW+1
+        ORG 1306
+TAG:    ; page in each frame (FFFF = none)
+        WORD 00000000FFFF
+        WORD 00000000FFFF
+        WORD 00000000FFFF
+        WORD 00000000FFFF
+        WORD 00000000FFFF
+        ORG 1311
+HEX2:   ; 2 x address digit 0, decimal
+        WORD 000000000000
+        WORD 000000000002
+        WORD 000000000004
+        WORD 000000000006
         WORD 000000000008
+        WORD 000000000010
         WORD 000000000012
+        WORD 000000000014
         WORD 000000000016
+        WORD 000000000018
         WORD 000000000020
+        WORD 000000000022
         WORD 000000000024
+        WORD 000000000026
         WORD 000000000028
-        WORD 000000000032
-        WORD 000000000036
-        WORD 000000000040
-        WORD 000000000044
-        WORD 000000000048
-        WORD 000000000052
-        WORD 000000000056
-        WORD 000000000060
-        ORG 1330
-T0X:    ; address digit 0 div 4
+        WORD 000000000030
+        ORG 1327
+USE:    ; when each frame was last used
+        WORD 000000000000
+        WORD 000000000000
+        WORD 000000000000
+        WORD 000000000000
+        WORD 000000000000
+        ORG 1332
+T0X:    ; a hex digit div 4 (operand types)
         WORD 000000000000
         WORD 000000000000
         WORD 000000000000
@@ -42,7 +101,14 @@ T0X:    ; address digit 0 div 4
         WORD 000000000003
         WORD 000000000003
         WORD 000000000003
-        ORG 1350
+        ORG 1348
+DIRTY:  ; 1 = changed since read
+        WORD 000000000000
+        WORD 000000000000
+        WORD 000000000000
+        WORD 000000000000
+        WORD 000000000000
+        ORG 1353
 HEX16:  ; 16 x a hex digit, decimal
         WORD 000000000000
         WORD 000000000016
@@ -60,65 +126,29 @@ HEX16:  ; 16 x a hex digit, decimal
         WORD 000000000208
         WORD 000000000224
         WORD 000000000240
-        ORG 1366
-SHB:    ; digits to shift for byte 0-3
-        WORD 000000000006
-        WORD 000000000004
-        WORD 000000000002
-        WORD 000000000000
-        ORG 1370
-SHW:    ; digits to shift for a word at byte 0-2
-        WORD 000000000004
-        WORD 000000000002
-        WORD 000000000000
-        ORG 1373
-NMB:    ; keep all but byte 0-3
-        WORD 000000FFFFFF
-        WORD 0000FF00FFFF
-        WORD 0000FFFF00FF
-        WORD 0000FFFFFF00
-        ORG 1377
-NMW:    ; keep all but the word at byte 0-2
-        WORD 00000000FFFF
-        WORD 0000FF0000FF
-        WORD 0000FFFF0000
-        ORG 1380
-TAG:    ; page in each frame (FFFF = none)
-        WORD 00000000FFFF
-        WORD 00000000FFFF
-        WORD 00000000FFFF
-        WORD 00000000FFFF
-        ORG 1384
-USE:    ; when each frame was last used
-        WORD 000000000000
-        WORD 000000000000
-        WORD 000000000000
-        WORD 000000000000
-        ORG 1388
-DIRTY:  ; 1 = changed since read
-        WORD 000000000000
-        WORD 000000000000
-        WORD 000000000000
-        WORD 000000000000
-        ORG 1392
+        ORG 1369
 FRADR:  ; frame start
-        WORD 000000001600
-        WORD 000000001670
-        WORD 000000001740
-        WORD 000000001810
-        ORG 1396
-FRWR:   ; write back: 80 frame / 07 decade
-        WORD 801600070000
-        WORD 801670070000
-        WORD 801740070000
-        WORD 801810070000
-        ORG 1400
-FRRD:   ; read a page: 81 frame / 07 decade
-        WORD 811600070000
-        WORD 811670070000
-        WORD 811740070000
-        WORD 811810070000
+        WORD 000000001580
+        WORD 000000001640
+        WORD 000000001700
+        WORD 000000001760
+        WORD 000000001820
+        ORG 1374
+FRWR:   ; write back: 80 frame / 06 decade
+        WORD 801580060000
+        WORD 801640060000
+        WORD 801700060000
+        WORD 801760060000
+        WORD 801820060000
+        ORG 1379
+FRRD:   ; read a page: 81 frame / 06 decade
+        WORD 811580060000
+        WORD 811640060000
+        WORD 811700060000
+        WORD 811760060000
+        WORD 811820060000
+        ORG 1384
 NDYNH:  WORD 00000000002E   ; first page that is not dynamic memory
 KDYN0:  DEC  0             ; decade of dynamic page 0
 MEMTEND:
-; tables end at 1407
+; tables end at 1385

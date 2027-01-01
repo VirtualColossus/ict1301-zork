@@ -123,7 +123,7 @@ the same game and release.
 | Story file version | 3 only |
 | Z-machine stack | 110 words, for values and call frames together. The deepest seen in play is 90. |
 | Pages of memory in the IAS at once | 4 of 256 bytes, the rest paged from the drum |
-| Drum space | The game's memory, its converted text, the tables and the interpreter's overlays must fit in the 36,000 words of the three main drum bands. Zork I uses about 32,550, Zork II about 35,330 and Zork III about 34,140, with RESTART reloading from tape rather than keeping a copy on the drum. |
+| Drum space | The game's memory, its converted text, the tables and the interpreter's overlays must fit in the 36,000 words of the three main drum bands. Zork I uses about 29,820, Zork II about 32,410 and Zork III about 31,200, with RESTART reloading from tape rather than keeping a copy on the drum. |
 | Line width | 72 characters |
 
 ## What hasn't been done

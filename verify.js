@@ -37,8 +37,7 @@ let fails = 0;
 const fail = m => { if (fails++ < 20) console.log('FAIL ' + m); };
 
 // ---- memory, as the interpreter sees it
-const pageWord = p => 70 * p;
-const byte = a => { const w = drum[pageWord(a >> 8) + ((a & 255) >> 2)]; const p = 4 + 2 * (a & 3); return parseInt(w.substr(p, 2), 16); };
+const byte = a => { const w = drum[60 * (a >> 8) + Math.floor((a & 255) / 5)]; const p = 2 + 2 * ((a & 255) % 5); return parseInt(w.substr(p, 2), 16); };
 const word = a => (byte(a) << 8) | byte(a + 1);
 
 // ---- the Flexowriter printer: follows text pointers, abbreviations, skips redundant shifts

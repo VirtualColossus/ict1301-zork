@@ -14,7 +14,9 @@
  * import loads it and Start runs it.
  *
  * What it does
- *  - Packs the game's memory 4 bytes to a 1301 word (digits 5-12, big-endian).
+ *  - Packs the game's memory 5 bytes to a 1301 word (digits 3-12, big-endian),
+ *    with the number of bytes the word holds (5, or 1 for a page's last word) in
+ *    digits 1-2.
  *  - Converts every piece of game text to Flexowriter codes with the shift
  *    codes already in place, rewrites punctuation the Flexowriter cannot
  *    print, and compresses the text with its own abbreviations.
@@ -160,26 +162,28 @@ function region(name, words, desc) {
 const hex = (n, d) => n.toString(16).toUpperCase().padStart(d, '0');
 const dec = (n, d) => String(n).padStart(d, '0');
 
-// Memory image: bytes 0 .. start of strings area, in 256-byte pages of 64 words.
-// Every page starts on a decade boundary, 70 words (7 decades) apart, so any
-// page is read or written back with one 7-decade transfer: page p is at
-// decade 7p. Dynamic memory (the pages the game can write) comes first.
+// Memory image: bytes 0 .. start of strings area, in 256-byte pages of 52 words
+// (51 of five bytes, then one holding byte 255). Every page starts on a decade
+// boundary, 60 words (6 decades) apart, so any page is read or written back
+// with one 6-decade transfer: page p is at decade 6p. Dynamic memory (the pages
+// the game can write) comes first.
 const imageBytes = code.end;
 const pages = Math.ceil(imageBytes / 256);
 const dynPages = Math.ceil(st.staticbase / 256);
 const packPage = p => {
   const ws = [];
-  for (let k = 0; k < 64; k++) {
-    let s = '0000';
-    for (let b = 0; b < 4; b++) { const a = 256 * p + 4 * k + b; s += hex(a < imageBytes ? mem[a] : 0, 2); }
+  for (let k = 0; k < 52; k++) {
+    const n = Math.min(5, 256 - 5 * k);          // bytes in this word
+    let s = hex(n, 2);
+    for (let b = 0; b < 5; b++) { const a = 256 * p + 5 * k + b; s += hex(b < n && a < imageBytes ? mem[a] : 0, 2); }
     ws.push(s);
   }
   return ws;
 };
-const IMGD = region('imageDynamic', dynPages * 70, `Z-memory pages 0-${dynPages - 1} (bytes 0-${dynPages * 256 - 1}), the ones the game can write: page p at word 70p (decade 7p), 64 words used, 4 bytes per word in digits 5-12 (big-endian)`);
-const IMGS = region('imageStatic', (pages - dynPages) * 70, `Z-memory pages ${dynPages}-${pages - 1}, likewise (page p at word 70p)`);
-if (IMGS !== IMGD + 70 * dynPages || IMGD !== 0) throw new Error('image pages must start at drum word 0 and run on');
-for (let p = 0; p < pages; p++) packPage(p).forEach((w, k) => { drum[70 * p + k] = w; });
+const IMGD = region('imageDynamic', dynPages * 60, `Z-memory pages 0-${dynPages - 1} (bytes 0-${dynPages * 256 - 1}), the ones the game can write: page p at word 60p (decade 6p), 52 words used, 5 bytes per word in digits 3-12 (big-endian), digits 1-2 the number of bytes in the word`);
+const IMGS = region('imageStatic', (pages - dynPages) * 60, `Z-memory pages ${dynPages}-${pages - 1}, likewise (page p at word 60p)`);
+if (IMGS !== IMGD + 60 * dynPages || IMGD !== 0) throw new Error('image pages must start at drum word 0 and run on');
+for (let p = 0; p < pages; p++) packPage(p).forEach((w, k) => { drum[60 * p + k] = w; });
 
 // Text area
 const textWords = Math.ceil(textCodes.length / 6);
@@ -261,7 +265,7 @@ Object.assign(layout.formats, {
   inlineSkip: 'Inline print text: after the opcode, PC += strInline digits 1-4 (hex byte length).',
   printPaddr: 'Packed address * 2 = byte address. If >= stringsAreaStart, binary search strArea on digits 2-6.',
   dictionary: 'Tokeniser encodes the typed word as 6 z-chars (pad with 5) into two 16-bit words, sets bit 15 of the second, and binary searches dictKeys on digits 1-8 (hex compare: all keys are positive). Digits 9-12 give the address for the parse table.',
-  image: 'Byte address A: page p = A div 256, word in page = (A mod 256) div 4, byte = A mod 4 (digits 5-6, 7-8, 9-10, 11-12). Page p starts at drum word 70p (decade 7p).',
+  image: 'Byte address A: page p = A div 256, o = A mod 256, word in page = o div 5, byte = o mod 5 (digits 3-4, 5-6, 7-8, 9-10, 11-12); digits 1-2 hold the number of bytes in the word (5, or 1 for word 51). Page p starts at drum word 60p (decade 6p).',
 });
 
 // ---------------------------------------------------------------- write outputs

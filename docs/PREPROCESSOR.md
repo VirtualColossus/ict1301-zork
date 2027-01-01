@@ -33,59 +33,66 @@ for another game).
 
 ## Layout (Zork I)
 
-Zork's data fills the main drums up to word 31937, and the interpreter's five overlays
-follow it, to word 32549. The reserved bands are untouched. There is no spare copy of
+Zork's data fills the main drums up to word 29187, and the interpreter's five overlays
+follow it, to word 29819. The reserved bands are untouched. There is no spare copy of
 dynamic memory for RESTART: it reloads from the installation tape (see
 [INSTALL-TAPE.md](INSTALL-TAPE.md)). The same goes for all three games.
 
 | Region | Drum words | Words |
 |---|---|---|
-| Dynamic memory, pages 0–44 | 00000–03149 | 3,150 |
-| The rest of memory, pages 45–274 | 03150–19249 | 16,100 |
-| Flexowriter text | 19250–29015 | 9,766 |
-| String, abbreviation, dictionary, keyboard and character tables | 29020–31937 | 2,918 |
-| The interpreter's five overlays (599 words, each starting on a fresh decade) | 31940–32549 | 610 |
-| Free | 32550–35999 | 3,450 |
+| Dynamic memory, pages 0–44 | 00000–02699 | 2,700 |
+| The rest of memory, pages 45–274 | 02700–16499 | 13,800 |
+| Flexowriter text | 16500–26265 | 9,766 |
+| String, abbreviation, dictionary, keyboard and character tables | 26270–29187 | 2,918 |
+| The interpreter's five overlays (614 words, each starting on a fresh decade) | 29190–29819 | 630 |
+| Free | 29820–35999 | 6,180 |
 
 `out/zork1-flossie-report.md` lists every table, and `out/zork1-flossie-layout.json`
 gives their formats.
 
-Memory is in 256-byte pages of 64 words, 4 bytes a word. Every page starts on a
-decade boundary 70 words apart (page p is at decade 7p), so any page is read, or
-written back, with one 7-decade transfer.
+Memory is in 256-byte pages of 52 words, 5 bytes a word; the last word holds only
+byte 255. Digits 1-2 of each word give the number of bytes in it (5, or 1 in the last
+word) and digits 3-12 hold the bytes, first byte first. Every page starts on a decade
+boundary 60 words apart (page p is at decade 6p), so any page is read, or written back,
+with one 6-decade transfer.
+
+Until January 2027 pages were 64 words of 4 bytes, 70 words apart. Packing five bytes
+into a word was Roger Holmes's suggestion; the shorter pages leave room in the IAS for
+five page frames instead of four, and free 2,700 to 2,900 drum words in each game.
 
 Saved games go to magnetic tape, which keeps the drum free for the interpreter.
 
 ## Layout (Zork II)
 
 Zork II is bigger. With a drum copy of dynamic memory, as Zork I first had, it would
-need about 38,550 words, 2,550 more than the drums hold; reloading from tape instead is
-what makes it fit.
+need about 35,170 words. At four bytes a word that was about 38,550, 2,550 more than the
+drums hold, which is why RESTART reloads from tape. A copy would fit now, but RESTART
+still uses the tape.
 
 | Region | Drum words | Words |
 |---|---|---|
-| Dynamic memory, pages 0–45 | 00000–03219 | 3,220 |
-| The rest of memory, pages 46–293 | 03220–20579 | 17,360 |
-| Flexowriter text | 20580–31736 | 11,157 |
-| String, abbreviation, dictionary, keyboard and character tables | 31740–34717 | 2,978 |
-| The interpreter's five overlays (599 words, each starting on a fresh decade) | 34720–35329 | 610 |
-| Free | 35330–35999 | 670 |
+| Dynamic memory, pages 0–45 | 00000–02759 | 2,760 |
+| The rest of memory, pages 46–293 | 02760–17639 | 14,880 |
+| Flexowriter text | 17640–28796 | 11,157 |
+| String, abbreviation, dictionary, keyboard and character tables | 28800–31777 | 2,978 |
+| The interpreter's five overlays (614 words, each starting on a fresh decade) | 31780–32409 | 630 |
+| Free | 32410–35999 | 3,590 |
 
 The punctuation rules are the same as for Zork I. Zork II's text has its own
 abbreviations, chosen by the same method.
 
 ## Layout (Zork III)
 
-With a drum copy of dynamic memory Zork III would need about 37,640 words.
+With a drum copy of dynamic memory Zork III would need about 34,200 words.
 
 | Region | Drum words | Words |
 |---|---|---|
-| Dynamic memory, pages 0–49 | 00000–03499 | 3,500 |
-| The rest of memory, pages 50–295 | 03500–20719 | 17,220 |
-| Flexowriter text | 20720–30833 | 10,114 |
-| String, abbreviation, dictionary, keyboard and character tables | 30840–33527 | 2,688 |
-| The interpreter's five overlays (599 words, each starting on a fresh decade) | 33530–34139 | 610 |
-| Free | 34140–35999 | 1,860 |
+| Dynamic memory, pages 0–49 | 00000–02999 | 3,000 |
+| The rest of memory, pages 50–295 | 03000–17759 | 14,760 |
+| Flexowriter text | 17760–27873 | 10,114 |
+| String, abbreviation, dictionary, keyboard and character tables | 27880–30567 | 2,688 |
+| The interpreter's five overlays (614 words, each starting on a fresh decade) | 30570–31199 | 630 |
+| Free | 31200–35999 | 4,800 |
 
 ## Text
 

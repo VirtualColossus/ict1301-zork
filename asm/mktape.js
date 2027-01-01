@@ -24,7 +24,7 @@ const G = require('./game');
 
 function makeTape(opt = {}) {
   const zf = opt.zf || path.join(__dirname, '..');
-  const b = build({ zf, nfr: 4 });
+  const b = build({ zf });
   const END = 'FFFFFFFFFFFF';
   const blocks = [];
   const check = (w, what) => { if (w === END) throw new Error(`${what} is FFFFFFFFFFFF, which would end its block`); return w; };

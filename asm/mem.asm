@@ -5,22 +5,24 @@
 ; RDW   ZV := 16-bit word at ZA (big-endian; any alignment)
 ; WRB   byte at ZA := low two digits of ZV
 ; WRW   word at ZA := low four digits of ZV
-; MEMFLUSH  write every changed page back to the drum
+; (MEMFLUSH, which writes every changed page back, is in overlay OV5 with save and restore)
 ;
-; ZA and ZV are binary (hex digits). Memory is in 256-byte pages of 64 words,
-; 4 bytes a word in digits 5-12; page p is on the drum at decade 7p.
-; Pages are cached in NFR IAS frames of 70 words, any page in any frame.
+; ZA and ZV are binary (hex digits). Memory is in 256-byte pages of 52 words,
+; 5 bytes a word in digits 3-12 (digits 1-2: how many bytes the word holds,
+; 5, or 1 for word 51, which holds byte 255); page p is on the drum at decade
+; 6p. Pages are cached in NFR IAS frames of 60 words, any page in any frame.
 ; The page used last is checked first; otherwise every frame's tag is
 ; compared; a page not cached replaces the one used longest ago, which is
 ; written back first if the game changed it.
 ;
-; Needs the Mill Switch on Hex. The tables (T4X, T0X, SHB, TAG, FRADR ...)
+; Needs the Mill Switch on Hex. The tables (HEX32, HEX2, SHB, TAG, FRADR ...)
 ; come from memtables.asm, which gen-memtables.js makes from the drum layout
 ; on every build. A copy for reading is in asm/generated/<game>/memtables.asm.
 ; =====================================================================
 
 ; ---------------------------------------------------------------------
-; MEMADDR - find ZA: WA := IAS word address, KB := byte in word (0-3),
+; MEMADDR - find ZA: WA := IAS word address, KB := 2 x the byte in the word
+; (0, 2, 4, 6 or 8: the digits between it and digit 3),
 ; LASTF := the frame. Brings the page in if it isn't cached.
 ; ---------------------------------------------------------------------
 MEMADDR: ENTER LMA
@@ -51,15 +53,14 @@ MAFOUND: STB LASTPG
         MOD  LASTF
         STB  USE
 MAADDR: MOD  D1
-        DLD  T4X            ; 4 x digit 1
-        MOD  D0
-        DADD T0X            ; + digit 0 div 4
-        MOD  LASTF
+        DLD  HEX32          ; 2 x the byte in the page, in decimal:
+        MOD  D0             ;   32 x digit 1 + 2 x digit 0
+        DADD HEX2
+        SRBC 1              ; div 10: B := the word in the page (byte div 5),
+        MOD  LASTF          ;   C := 2 x the byte in the word (byte mod 5)
         DADD FRADR          ; + where the frame starts
         STB  WA
-        LDB  D0
-        AND  M3
-        STB  KB
+        STC  KB
 LMA:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
@@ -81,10 +82,14 @@ RDB:    ENTER LRB
 LRB:    WORD 000000000000   ; link (the routine falls into it)
 
 RDW:    ENTER LRW
+        LDB  ZA
+        AND  M2
+        HSUB KFFH
+        JI   1, RWSPLIT     ; byte FF: the word runs into the next page
         CALL MEMADDR
         LDB  KB
-        HSUB K3
-        JI   1, RWSPLIT     ; byte 3: the word runs into the next memory word
+        HSUB K8
+        JI   1, RWSPLIT     ; byte 4: the word runs into the next memory word
         MOD  WA
         LDB  0
         STB  TMPW
@@ -135,10 +140,14 @@ WRB:    ENTER LWB
 LWB:    WORD 000000000000   ; link (the routine falls into it)
 
 WRW:    ENTER LWW
+        LDB  ZA
+        AND  M2
+        HSUB KFFH
+        JI   1, WWSPLIT     ; byte FF: into the next page
         CALL MEMADDR
         LDB  KB
-        HSUB K3
-        JI   1, WWSPLIT
+        HSUB K8
+        JI   1, WWSPLIT     ; byte 4: into the next memory word
         CALL MARKD
         MOD  KB
         DLD  SHW
@@ -211,7 +220,7 @@ PIGOT:  DLD  PVIC
         MOD  IDX
         DLD  DIRTY
         JI   1, PICLEAN
-        MOD  IDX            ; write the old page back: 80 frame / 07 its decade
+        MOD  IDX            ; write the old page back: 80 frame / 06 its decade
         LDB  FRWR
         STB  WSLOT
         MOD  IDX
@@ -219,7 +228,7 @@ PIGOT:  DLD  PVIC
         CALL PDECADE
         OR   WSLOT
         J    WSLOT
-PICLEAN: LDB PG             ; read the new one: 81 frame / 07 its decade
+PICLEAN: LDB PG             ; read the new one: 81 frame / 06 its decade
         CALL PDECADE
         STB  PDEC
         MOD  IDX
@@ -239,7 +248,7 @@ WSLOT:  WORD 000000000000   ; drum write, built above
 RSLOT:  WORD 000000000000   ; drum read, built above
         J    PIDONE
 
-; PDECADE - B := decade of page B (hex) = KDYN0 + 7 x page, in decimal
+; PDECADE - B := decade of page B (hex) = KDYN0 + 6 x page, in decimal
 PDECADE: ENTER LPD
         STB  PDP
         AND  M1             ; digit 0 (a decimal add makes it decimal)
@@ -261,42 +270,13 @@ PDECADE: ENTER LPD
         DLD  PDN
         DADD K256
         STB  PDN
-PDX7:   DLD  PDN            ; x 7 = x 8 - x 1
+PDX7:   DLD  PDN            ; x 6 = x 2 + x 4
         DADD PDN
         STB  PDT
         DADD PDT
-        STB  PDT
         DADD PDT
-        DSUB PDN
         DADD KDYN0
 LPD:    WORD 000000000000   ; link (the routine falls into it)
-
-; ---------------------------------------------------------------------
-; MEMFLUSH - write back every changed frame
-; ---------------------------------------------------------------------
-MEMFLUSH: ENTER LMF
-        CLR  IDX
-MFLOOP: MOD  IDX
-        DLD  DIRTY
-        JI   1, MFNEXT
-        MOD  IDX
-        LDB  FRWR
-        STB  FSLOT
-        MOD  IDX
-        LDB  TAG
-        CALL PDECADE
-        OR   FSLOT
-        J    FSLOT
-MFCLR:  MOD  IDX
-        CLR  DIRTY
-MFNEXT: DINC IDX
-        DLD  IDX
-        DSUB KNFR
-        JI   1, MFRET
-        J    MFLOOP
-MFRET:  RET  LMF
-FSLOT:  WORD 000000000000
-        J    MFCLR
 
 ; ---------------------------------------------------------------------
 ; Data
@@ -304,7 +284,7 @@ FSLOT:  WORD 000000000000
 ZA:     WORD 000000000000   ; Z-address (hex)
 ZV:     WORD 000000000000   ; value read or to write (hex)
 WA:     DEC  0              ; IAS address of the memory word
-KB:     DEC  0              ; byte in the word, 0-3
+KB:     DEC  0              ; 2 x the byte in the word, 0-8
 PG:     WORD 000000000000   ; page number (hex)
 LASTPG: WORD 00000000FFFF   ; the page used last, and its frame
 LASTF:  DEC  0
@@ -325,6 +305,5 @@ PDN:    DEC  0
 PDT:    DEC  0
 PVIC:   DEC  0
 PMIN:   DEC  0
-LMF:    WORD 000000000000
 KNFR:   DEC  NFR
 K256:   DEC  256

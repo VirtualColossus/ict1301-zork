@@ -830,7 +830,7 @@ K7BH:   WORD 00000000007B
 ; writing ring. SAVE rewinds it and writes 46 blocks: a header (ZORK and
 ; the release, the PC at the save instruction's branch, FPA, SPA, the
 ; random seed, then the Z-machine stack), then the 45 pages of dynamic
-; memory, 64 words each. RESTORE rewinds and reads them back.
+; memory, 52 words each. RESTORE rewinds and reads them back.
 ; The header is built in frame 2 and the pages pass through frame 0: the
 ; cache is emptied afterwards. Drum transfers wait until the tape has
 ; finished each block, as the manual requires.
@@ -880,7 +880,7 @@ SVPAGE: CALL PDEC7
         OR   SVSL
         J    SVSL
 SVPGOT: CALL ALLF
-        STB  FRAMES+64
+        STB  FRAMES+52
         DBL  390012, FRAMES     ; write it as a block
         CALL TWAITW
         DINC SVP
@@ -1011,15 +1011,13 @@ CORET:  LDB  KFFFFH
         CLR  PCVAL
         RET  LCO
 
-; PDEC7 - SVD := the drum decade of dynamic page SVP, 7 x SVP
+; PDEC7 - SVD := the drum decade of dynamic page SVP, 6 x SVP
 PDEC7:  ENTER LP7
         DLD  SVP
         DADD SVP
         STB  SVD
         DADD SVD
-        STB  SVD
         DADD SVD
-        DSUB SVP
         STB  SVD
         RET  LP7
 
@@ -1060,6 +1058,7 @@ SVD2:   DEC  0
 SVK:    DEC  0
 SVT:    DEC  0
 LRM:    WORD 000000000000
+LMF:    WORD 000000000000
 LCO:    WORD 000000000000
 LP7:    WORD 000000000000
 LRWD:   WORD 000000000000
@@ -1067,7 +1066,33 @@ LTW:    WORD 000000000000
 LTR:    WORD 000000000000
 LAF:    WORD 000000000000
 KHB5:   DEC  HBUF+5
-KRDA:   DRUMRD FRAMES, 7, 0
-KWRA:   DRUMWR FRAMES, 7, 0
-HBUF    EQU  FRAMES+140
+KRDA:   DRUMRD FRAMES, 6, 0
+KWRA:   DRUMWR FRAMES, 6, 0
+HBUF    EQU  FRAMES+120
+; ---------------------------------------------------------------------
+; MEMFLUSH - write back every changed frame
+; ---------------------------------------------------------------------
+MEMFLUSH: ENTER LMF
+        CLR  IDX
+MFLOOP: MOD  IDX
+        DLD  DIRTY
+        JI   1, MFNEXT
+        MOD  IDX
+        LDB  FRWR
+        STB  FSLOT
+        MOD  IDX
+        LDB  TAG
+        CALL PDECADE
+        OR   FSLOT
+        J    FSLOT
+MFCLR:  MOD  IDX
+        CLR  DIRTY
+MFNEXT: DINC IDX
+        DLD  IDX
+        DSUB KNFR
+        JI   1, MFRET
+        J    MFLOOP
+MFRET:  RET  LMF
+FSLOT:  WORD 000000000000
+        J    MFCLR
         ENDSEG

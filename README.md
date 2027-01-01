@@ -53,7 +53,7 @@ and leave the tape on drive 1 while you play, as for Zork I.
 | [`zmachine.js`](zmachine.js), [`flexo.js`](flexo.js) | Its story-file reader, and the Flexowriter character set, punctuation rules and text compression |
 | [`verify.js`](verify.js) | Checks the drum image against the story file, doing every lookup the interpreter will do |
 | [`asm/`](asm) | The interpreter in 1301 assembly (`*.asm`), the assembler (`asm1301.js`), the build (`build.js`, `mktape.js`, `mkcards.js`, `dist.js`) and the tests |
-| [`asm/generated/`](asm/generated) | Copies of the two files the build writes for each game, `memtables.asm` (lookup tables such as `T4X`, `T0X`, `FRADR`) and `zconst.asm` (the IAS map and game constants), so they can be read without building |
+| [`asm/generated/`](asm/generated) | Copies of the two files the build writes for each game, `memtables.asm` (lookup tables such as `HEX32`, `T0X`, `FRADR`) and `zconst.asm` (the IAS map and game constants), so they can be read without building |
 | [`asm/zref.js`](asm/zref.js) | A reference Z-machine in JavaScript, running on the same drum image, that the 1301 is checked against |
 | [`headless/`](headless) | Runs Virtual Flossie's own code in Node, without a browser, for the tests |
 | [`dist/`](dist) | The installation tape, boot cards, store files and assembled listings |

@@ -147,7 +147,7 @@ Escape (CANCEL) starts the line again. Each key is echoed as you type it.
   and `build.js` places it on the drum.
 * The memory cache is now fully associative with least-recently-used replacement,
   checking the last page used first; every memory page starts on a decade
-  boundary so each frame is 70 words; and instruction fetch has a fast path that
+  boundary so each frame is 70 words (60 since January 2027; see Speed); and instruction fetch has a fast path that
   remembers where the PC is in the IAS.
 
 ### Function 28 and hex digits
@@ -173,12 +173,12 @@ characters of output.
 
 | IAS | Use |
 |---|---|
-| 0010-1083 | Interpreter code and data |
-| 1120-1229 | Z-machine stack, 110 words (the most seen in play is 90) |
-| 1230-1307 | Dispatch tables |
-| 1310-1405 | Memory tables |
-| 1410-1599 | Overlay area |
-| 1600-1879 | 4 page frames of 70 words |
+| 0010-1071 | Interpreter code and data |
+| 1080-1189 | Z-machine stack, 110 words (the most seen in play is 90) |
+| 1190-1267 | Dispatch tables |
+| 1270-1385 | Memory tables |
+| 1390-1579 | Overlay area |
+| 1580-1879 | 5 page frames of 60 words |
 | 1880-1959 | 80 abbreviations |
 | 1960-1999 | Drum buffer, word-wrap buffer |
 
@@ -206,6 +206,18 @@ saving a word and a 12 us jump whenever its last instruction is in a right half
 The code shrank by 17 more words (36 spare) and the test runs 2.7% faster for Zork I,
 2.6% for Zork II and 2.9% for Zork III.
 
+A third change, again Roger's idea (January 2027), packs five bytes into each drum word
+instead of four. Digits 1-2 of a word hold its number of bytes and digits 3-12 the
+bytes, so a page is 52 words and the pages sit 60 words (6 decades) apart. MEMADDR
+finds the word and the byte in it from two tables (32 times the high hex digit, 2 times
+the low one) and a single function 59 shift that divides by ten, so no division is
+needed. The shorter frames let the IAS hold five instead of four: the memory tables
+were interleaved and MEMFLUSH moved into overlay 5 to make room, leaving 8 words spare.
+With a fifth frame the nine-move test needs about a quarter fewer drum transfers, and
+runs 10.5% faster for Zork I, 10.2% for Zork II and 5.6% for Zork III, with every
+Z-instruction and all the output unchanged. The drum images shrink by 2,700 to 2,900
+words, and the installation tapes by 15 to 17 blocks.
+
 ## Stage 5: save, restore, restart
 
 All three are in overlay 5.
@@ -214,7 +226,7 @@ All three are in overlay 5.
 ring. It writes changed pages back to the drum, rewinds the tape and writes 46
 blocks: a header (`ZORK` and the release, the PC at the save instruction's branch,
 the frame and stack pointers, the random seed, then the Z-machine stack), then the
-45 pages of dynamic memory, 64 words each, passed from the drum through frame 0.
+45 pages of dynamic memory, 52 words each, passed from the drum through frame 0.
 About 5 seconds. With no tape on deck 2, or one without a writing ring, it fails and
 Zork says "Failed.".
 
@@ -227,7 +239,8 @@ the blocks that hold dynamic memory into IAS 1600 (inside the page frames, where
 tape's drum orders expect them) and obeys each block's drum order, then empties the
 page cache and starts again. About 10 seconds, most of it rewinding. (The first
 version copied dynamic memory back from a spare copy on the drum; Zork II and III
-have no room for one, so all three games now reload from tape.)
+had no room for one, so all three games reload from tape. With five bytes a word a
+copy would now fit, but restart still uses the tape.)
 
 Each block's drum transfer waits until the tape has finished with the block (Read
 or Write Unit Ready, then Deck Address Ready), as the manual requires.
@@ -247,9 +260,9 @@ then restarts: 13,582 instructions.
 ## Stage 6: the installation tape
 
 `mktape.js` makes `zork-tape.MTF`: the loader (`loader.asm`), the drums and the
-interpreter, 176 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
+interpreter, 161 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
 tape on deck 1, a blank tape on deck 2, three bootstrap words at IAS 0000-0002, CR1 =
-004000, Start. About 26 seconds later Zork types its opening.
+004000, Start. About 24 seconds later Zork types its opening.
 
 Three boot cards (`mkcards.js`, `zork-boot-cards.json`) do the same without the
 console: Initial Orders reads them in its IAS-only mode (Manual Indicator 29), checks

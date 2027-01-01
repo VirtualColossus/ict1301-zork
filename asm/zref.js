@@ -31,9 +31,8 @@ class ZRef {
     const { L, drum } = load(zf);
     this.L = L; this.drum = drum; this.R = L.regions; this.C = L.constants;
     const C = this.C, R = this.R;
-    const pageWord = p => 70 * p;
     this.mem = [];
-    for (let a = 0; a < C.imageBytes; a++) this.mem.push(parseInt(drum[pageWord(a >> 8) + ((a & 255) >> 2)].substr(4 + 2 * (a & 3), 2), 16));
+    for (let a = 0; a < C.imageBytes; a++) this.mem.push(parseInt(drum[60 * (a >> 8) + Math.floor((a & 255) / 5)].substr(2 + 2 * ((a & 255) % 5), 2), 16));
     this.pc = C.initialPC;
     this.pristine = this.mem.slice(0, C.dynamicBytes);
     this.stack = []; this.frames = [];

@@ -188,9 +188,9 @@ FBLOAD: DLD  PCVAL          ; the next word: in the same frame?
 FBNEXT: DINC PCWA
         MOD  PCWA
         LDB  0
-        SLB  4
+        RAW  540002         ; circulate: the bytes to the top, the count to the bottom
         STB  PCW
-        DLD  K4
+        AND  M2             ; how many bytes the word holds (5, or 1 at byte FF)
         STB  PCC
         J    FBGET
 FBSLOW: LDB  PCZ            ; find the PC's page and remember where it is
@@ -202,16 +202,16 @@ FBSLOW: LDB  PCZ            ; find the PC's page and remember where it is
         STB  PCF
         DLD  WA
         STB  PCWA
-        DLD  KB             ; byte KB to the top: shift 4 + 2 KB digits
-        DADD KB
-        STB  SC
         MOD  WA
         LDB  0
-        MOD  SC
-        SLB  4
+        STB  TMPW
+        MOD  KB             ; the byte to the top: shift 2 + KB digits
+        SLB  2
         STB  PCW
-        DLD  K4
-        DSUB KB
+        LDB  TMPW           ; bytes left: the word's count less the byte
+        SRB  10
+        MOD  KB
+        DSUB TR
         STB  PCC
         DLD  K1
         STB  PCVAL

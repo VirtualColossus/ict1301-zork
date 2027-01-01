@@ -25,7 +25,7 @@ You need the simulator files from `flossie-magtape` (`magtape.js`, `computer.js`
 2. Set **Manual Indicator 29** (and no others).
 3. Press **Initial Orders**, then **Start**.
 
-The tape runs for about **26 seconds**, then Zork types its opening on the
+The tape runs for about **24 seconds**, then Zork types its opening on the
 Flexowriter.
 
 The cards use Initial Orders' "input of programs to I.A.S. only" mode (Initial
@@ -107,32 +107,34 @@ that the import also clears the IAS and all three drums.
 
 ### RESTART uses the tape
 
-There is no spare copy of the game on the drums (Zork II's and III's drums have no room
-for one, and Zork I does the same, for consistency). So **restart** rewinds the
+There is no spare copy of the game on the drums. When pages held four bytes a word,
+Zork II's and III's drums had no room for one, and Zork I did the same, for
+consistency; with five bytes a word a copy would now fit, but all three games still
+reload from tape. So **restart** rewinds the
 installation tape on deck 1, passes over the loader block, and reads the blocks that
-hold dynamic memory (16 for Zork I, 17 for Zork II, 18 for Zork III), obeying each
+hold dynamic memory (14 for Zork I and Zork II, 15 for Zork III), obeying each
 block's drum order as the loader does. It takes about 10 to 11 seconds, most of it
 rewinding.
 
 Otherwise Zork II installs and plays exactly like Zork I: load `zork2-tape.MTF` on
 deck 1 and boot with the **ZORK2BOOT** cards (or the same three console words). Its tape
-has 190 blocks and loads in about 28 seconds. A Zork II save takes 47 blocks, and the
+has 174 blocks and loads in about 26 seconds. A Zork II save takes 47 blocks, and the
 save header records the release, so a Zork I save tape won't restore into Zork II, or
 the other way round (restore says "Failed.").
 
 Zork III is the same again: `zork3-tape.MTF` and the **ZORK3BOOT** cards. Its tape has
-184 blocks and loads in about 28 seconds; a save takes 51 blocks.
+167 blocks and loads in about 25 seconds; a save takes 51 blocks.
 
 ## What is on the tape
 
 | Blocks | |
 |---|---|
 | 1 | The loader (24 words). It reads each further block into IAS 1600 and looks at its first word: `C00000 00aaaa` means copy the block into the IAS from `aaaa`; anything else is obeyed as it stands. |
-| 2-164 | The drums: 163 blocks of 20 decades, each led by the `80 1601 20dddd` order that writes it to the drum. |
-| 165-175 | The interpreter's IAS words (1,235 of them, 0010-1405), led by `C00000 00aaaa`. |
-| 176 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
+| 2-151 | The drums: 150 blocks of 20 decades, each led by the `80 1601 20dddd` order that writes it to the drum. |
+| 152-160 | The interpreter's IAS words (1,251 of them, 0010-1385), led by `C00000 00aaaa`. |
+| 161 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
 
-The loader and its buffer sit in the IAS the game uses for page frames (1600-1879),
+The loader and its buffer sit in the IAS the game uses for page frames (1580-1879),
 so nothing it loads lands on them. Between blocks it waits for both Read Unit Ready
 and Deck Address Ready before it writes to the drum, since the manual says drum
 transfers must not be obeyed while a tape is moving.
