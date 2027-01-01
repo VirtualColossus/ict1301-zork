@@ -60,7 +60,7 @@ MAADDR: MOD  D1
         LDB  D0
         AND  M3
         STB  KB
-        RET  LMA
+LMA:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; RDB / RDW
@@ -78,7 +78,7 @@ RDB:    ENTER LRB
         SRB  0
         AND  M2
         STB  ZV
-        RET  LRB
+LRB:    WORD 000000000000   ; link (the routine falls into it)
 
 RDW:    ENTER LRW
         CALL MEMADDR
@@ -107,7 +107,7 @@ RWSPLIT: CALL RDB
         OR   HI
         STB  ZV
         HDEC ZA
-        RET  LRW
+LRW:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; WRB / WRW
@@ -132,7 +132,7 @@ WRB:    ENTER LWB
         OR   TMPV
         MOD  WA
         STB  0
-        RET  LWB
+LWB:    WORD 000000000000   ; link (the routine falls into it)
 
 WRW:    ENTER LWW
         CALL MEMADDR
@@ -170,7 +170,7 @@ WWSPLIT: LDB ZV             ; high byte at ZA, low byte at ZA+1
         HDEC ZA
         LDB  WWV
         STB  ZV
-        RET  LWW
+LWW:    WORD 000000000000   ; link (the routine falls into it)
 
 ; MARKD - note that frame LASTF has changed, if its page is dynamic memory
 MARKD:  ENTER LMD
@@ -181,7 +181,7 @@ MARKD:  ENTER LMD
 MDSET:  DLD  K1
         MOD  LASTF
         STB  DIRTY
-        RET  LMD
+LMD:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; PAGEIN - bring page PG into the frame used longest ago (IDX := it),
@@ -233,7 +233,7 @@ PIDONE: LDB  PG
         STB  TAG
         MOD  IDX
         CLR  DIRTY
-        RET  LPI
+LPI:    WORD 000000000000   ; link (the routine falls into it)
 WSLOT:  WORD 000000000000   ; drum write, built above
         J    PICLEAN
 RSLOT:  WORD 000000000000   ; drum read, built above
@@ -269,7 +269,7 @@ PDX7:   DLD  PDN            ; x 7 = x 8 - x 1
         DADD PDT
         DSUB PDN
         DADD KDYN0
-        RET  LPD
+LPD:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; MEMFLUSH - write back every changed frame
@@ -325,14 +325,6 @@ PDN:    DEC  0
 PDT:    DEC  0
 PVIC:   DEC  0
 PMIN:   DEC  0
-LMA:    WORD 000000000000
-LRB:    WORD 000000000000
-LRW:    WORD 000000000000
-LWB:    WORD 000000000000
-LWW:    WORD 000000000000
-LMD:    WORD 000000000000
-LPI:    WORD 000000000000
-LPD:    WORD 000000000000
 LMF:    WORD 000000000000
 KNFR:   DEC  NFR
 K256:   DEC  256

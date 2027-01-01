@@ -127,7 +127,7 @@ GOSAVE: LDB  ZV
         MOD  NOPS
         STB  OPV
         DINC NOPS
-        RET  LGO
+LGO:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---- dispatch: the opcode's low digit indexes a table of jumps
 D2OP:   LDB  OPB
@@ -168,14 +168,13 @@ FETCHB: ENTER LFB
         DLD  PCC            ; bytes left in the word in hand
         JI   1, FBLOAD
 FBGET:  LDB  PCW            ; the next byte is in digits 1-2
-        SRB  10
+        RAW  580010         ; the byte to B, the other bytes to the top of C
+        AND  M2             ; (58 fills B with 9s when the byte is 50-9F)
         STB  ZV
-        LDB  PCW
-        SLB  2
-        STB  PCW
+        STC  PCW
         DDEC PCC
         HINC PCZ
-        RET  LFB
+LFB:    WORD 000000000000   ; link (the routine falls into it)
 FBLOAD: DLD  PCVAL          ; the next word: in the same frame?
         JI   1, FBSLOW
         LDB  PCZ
@@ -203,16 +202,13 @@ FBSLOW: LDB  PCZ            ; find the PC's page and remember where it is
         STB  PCF
         DLD  WA
         STB  PCWA
-        MOD  WA
-        LDB  0
-        STB  TMPW
         DLD  KB             ; byte KB to the top: shift 4 + 2 KB digits
         DADD KB
-        DADD K4
         STB  SC
-        LDB  TMPW
+        MOD  WA
+        LDB  0
         MOD  SC
-        SLB  0
+        SLB  4
         STB  PCW
         DLD  K4
         DSUB KB
@@ -230,7 +226,7 @@ FETCHW: ENTER LFW
         LDB  ZV
         OR   FWHI
         STB  ZV
-        RET  LFW
+LFW:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; Variables: READVAR VN -> ZV, WRITEVAR ZV -> VN.
@@ -260,7 +256,7 @@ RVTOP:  DLD  SPA
 RVT2:   MOD  LA
         LDB  0
         STB  ZV
-        RET  LRV
+LRV:    WORD 000000000000   ; link (the routine falls into it)
 
 WRITEVAR: ENTER LWV
         LDB  ZV
@@ -290,20 +286,20 @@ WVTOP:  DLD  SPA
         LDB  ZV
         MOD  LA
         STB  0
-        RET  LWV
+LWV:    WORD 000000000000   ; link (the routine falls into it)
 
 LOCADDR: ENTER LLA          ; LA := FPA + VN (1-15, made decimal first)
         DLD  VN
         DADD FPA
         STB  LA
-        RET  LLA
+LLA:    WORD 000000000000   ; link (the routine falls into it)
 
 GLOBADDR: ENTER LGA         ; ZA := globals + 2 (VN - 16)
         LDB  VN
         HADD VN
         HADD KGLOBM
         STB  ZA
-        RET  LGA
+LGA:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; Results and branches
@@ -485,7 +481,7 @@ SCMP:   ENTER LSC
         HADD K8000H
         AND  M4
         HSUB SXB
-        RET  LSC
+LSC:    WORD 000000000000   ; link (the routine falls into it)
 
 ZDECCHK: LDB OP1
         STB  VN
@@ -515,7 +511,7 @@ ICSTORE: ENTER LIC
         LDB  OP2
         STB  SXB
         CALL SCMP
-        RET  LIC
+LIC:    WORD 000000000000   ; link (the routine falls into it)
 
 ZJIN:   LDB  OP1
         STB  ON
@@ -818,7 +814,7 @@ PRINLINE: ENTER LPL
         CLR  PCC            ; (PC moved: fetch afresh)
         CLR  PCVAL
         CALL PRINTS
-        RET  LPL
+LPL:    WORD 000000000000   ; link (the routine falls into it)
 
 ZRETPOP: DDEC SPA
         MOD  SPA
@@ -949,7 +945,7 @@ OBJADDR: ENTER LOA
         HADD ON
         HADD KOBJB
         STB  OA
-        RET  LOA
+LOA:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ATTRADDR - ZA := byte holding attribute OP2 of object OP1, AMASK := its bit
 ATTRADDR: ENTER LAA
@@ -976,7 +972,7 @@ AA1:    LDB  OA
         MOD  HT
         LDB  BITMASK
         STB  AMASK
-        RET  LAA
+LAA:    WORD 000000000000   ; link (the routine falls into it)
 
 ; FIRSTPROP - ZA := address of the first property of object ON
 FIRSTPROP: ENTER LFP
@@ -992,7 +988,7 @@ FIRSTPROP: ENTER LFP
         HADD ZA
         HADD K1
         STB  ZA
-        RET  LFP
+LFP:    WORD 000000000000   ; link (the routine falls into it)
 
 ; FINDPROP - PA := address of property OP2's data in object OP1, or 0
 FINDPROP: ENTER LFI
@@ -1021,7 +1017,7 @@ FIFOUND: LDB ZA
         STB  PA
         RET  LFI
 FINONE: CLR  PA
-        RET  LFI
+LFI:    WORD 000000000000   ; link (the routine falls into it)
 
 ; PROPLEN - PLEN := length (decimal 1-8) of the property whose data is at PA
 PROPLEN: ENTER LPN
@@ -1035,7 +1031,7 @@ PROPLEN: ENTER LPN
         MOD  HT
         DLD  PLENT
         STB  PLEN
-        RET  LPN
+LPN:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; Arithmetic
@@ -1085,13 +1081,13 @@ MPINL:  DLD  SIX            ; 0-1999: inline strings, with their length
         LDB  DW
         SRB  8
         STB  SLEN
-        RET  LMP
+LMP:    WORD 000000000000   ; link (the routine falls into it)
 
 ; PRINTMEM - print the string at PRA in memory
 PRINTMEM: ENTER LPM
         CALL MEMPTR
         CALL PRINTS
-        RET  LPM
+LPM:    WORD 000000000000   ; link (the routine falls into it)
 
 ; PRINTADDR - print the string at byte address PRA: in memory, or in the
 ; strings area (found in the sorted table by SEARCH)
@@ -1114,7 +1110,7 @@ PRINTADDR: ENTER LPA
         CALL PRINTS
         RET  LPA
 PAMEM:  CALL PRINTMEM
-        RET  LPA
+LPA:    WORD 000000000000   ; link (the routine falls into it)
 
 ; SEARCH - in the sorted drum table of STN words from STBASE, whose key is
 ; each word shifted right SSH digits, find the last entry <= SKEY:
@@ -1152,13 +1148,13 @@ SEDONE: DLD  SI
         DADD STBASE
         STB  DWN
         CALL DRUMWORD
-        RET  LSE
+LSE:    WORD 000000000000   ; link (the routine falls into it)
 
 ; PRCHAR - print ZSCII character PCH (its one-word string in zsciiOut)
 PRCHAR: ENTER LPC
         CALL ZPTR
         CALL PRINTS
-        RET  LPC
+LPC:    WORD 000000000000   ; link (the routine falls into it)
 ; ZPTR - TPTR := where character PCH's string is: zsciiOut + 16 x digit 1 + digit 0
 ZPTR:   ENTER LZP
         LDB  PCH
@@ -1175,7 +1171,7 @@ ZPTR:   ENTER LZP
         DLD  HT             ; (made decimal first)
         DADD HT2
         STB  TPTR
-        RET  LZP
+LZP:    WORD 000000000000   ; link (the routine falls into it)
 
 ; DRUMWORD - DW := drum word DWN (decimal), through print.asm's decade buffer
 DRUMWORD: ENTER LDW
@@ -1189,5 +1185,5 @@ DRUMWORD: ENTER LDW
         MOD  TOFF
         LDB  BUF
         STB  DW
-        RET  LDW
+LDW:    WORD 000000000000   ; link (the routine falls into it)
 

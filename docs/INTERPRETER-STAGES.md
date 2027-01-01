@@ -173,7 +173,7 @@ characters of output.
 
 | IAS | Use |
 |---|---|
-| 0010-1100 | Interpreter code and data |
+| 0010-1083 | Interpreter code and data |
 | 1120-1229 | Z-machine stack, 110 words (the most seen in play is 90) |
 | 1230-1307 | Dispatch tables |
 | 1310-1405 | Memory tables |
@@ -196,6 +196,15 @@ straight from its tables, and the frame search counts down with 78. With the sam
 trick in RWSPLIT and WWSPLIT, the code shrank by ten words (19 now spare) and the
 nine-move test runs 3.6% faster for Zork I, 4.5% for Zork II and 4.3% for Zork III,
 with every Z-instruction and all the output unchanged.
+
+A second round, also from Roger (January 2027): FBGET takes the next byte with one
+function 58 (double-length shift of B into C) and an AND, as 58 fills B with 9s when
+the byte is 50-9F; the start of FBSLOW drops two instructions; and each resident
+routine's link word now sits where its last RET was, so the routine falls into it,
+saving a word and a 12 us jump whenever its last instruction is in a right half
+(other exits still jump to it; overlay routines keep theirs outside the overlay).
+The code shrank by 17 more words (36 spare) and the test runs 2.7% faster for Zork I,
+2.6% for Zork II and 2.9% for Zork III.
 
 ## Stage 5: save, restore, restart
 

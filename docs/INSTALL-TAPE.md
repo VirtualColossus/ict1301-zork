@@ -129,7 +129,7 @@ Zork III is the same again: `zork3-tape.MTF` and the **ZORK3BOOT** cards. Its ta
 |---|---|
 | 1 | The loader (24 words). It reads each further block into IAS 1600 and looks at its first word: `C00000 00aaaa` means copy the block into the IAS from `aaaa`; anything else is obeyed as it stands. |
 | 2-164 | The drums: 163 blocks of 20 decades, each led by the `80 1601 20dddd` order that writes it to the drum. |
-| 165-175 | The interpreter's IAS words (1,252 of them, 0010-1405), led by `C00000 00aaaa`. |
+| 165-175 | The interpreter's IAS words (1,235 of them, 0010-1405), led by `C00000 00aaaa`. |
 | 176 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
 
 The loader and its buffer sit in the IAS the game uses for page frames (1600-1879),

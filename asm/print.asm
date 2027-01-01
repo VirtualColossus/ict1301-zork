@@ -88,7 +88,7 @@ NXG:    LDB  CURW
         SRB  2
         STB  CURW
         DDEC CNT
-        RET  LNXC
+LNXC:   WORD 000000000000   ; link (the routine falls into it)
 NXW:    DINC OFF            ; next word, next decade after the tenth
         DLD  OFF
         DSUB K10
@@ -107,7 +107,7 @@ LOADW:  ENTER LLW
         STB  CURW
         DLD  K6
         STB  CNT
-        RET  LLW
+LLW:    WORD 000000000000   ; link (the routine falls into it)
 
 ; LOADDEC - make sure decade DEC is in BUF
 LOADDEC: ENTER LLD
@@ -179,7 +179,7 @@ OSP:    CALL FLUSHW
         RET  LOUT
 ONL:    CALL FLUSHW
         CALL NEWLINE
-        RET  LOUT
+LOUT:   WORD 000000000000   ; link (the routine falls into it)
 
 ; NEWLINE - end the line
 NEWLINE: ENTER LNL
@@ -187,7 +187,7 @@ NEWLINE: ENTER LNL
         CALL TYPEC
         CLR  COL
         CLR  PEND
-        RET  LNL
+LNL:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; FLUSHW - type the buffered word, starting a new line if it won't fit
@@ -240,7 +240,7 @@ TWAIT:  JI   67, TGO        ; wait for type out ready
         J    TWAIT
 TGO:    LDB  CODE
         TYPE
-        RET  LTYP
+LTYP:   WORD 000000000000   ; link (the routine falls into it)
 TUP:    JI   69, TRET       ; already upper case
         J    TWAIT
 TLO:    JI   69, TWAIT      ; upper case now: shift down
@@ -266,14 +266,9 @@ ABW:    WORD 000000000000
 ABC:    DEC  0
 FI:     DEC  0
 LPRS:   WORD 000000000000   ; return links
-LNXC:   WORD 000000000000
-LLW:    WORD 000000000000
 LLD:    WORD 000000000000
 LPAB:   WORD 000000000000
-LOUT:   WORD 000000000000
-LNL:    WORD 000000000000
 LFL:    WORD 000000000000
-LTYP:   WORD 000000000000
 DTEMPL: DRUMRD BUF, 1, 0     ; 81 BUF / 01 0000: decade ORed in
 K6:     DEC  6
 K10:    DEC  10
