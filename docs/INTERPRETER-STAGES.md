@@ -196,6 +196,17 @@ About 20 s of computing per move, plus typing: roughly 6 s of drum transfers
 `profile.js` shows where the time goes; `cachesim.js` replays Zork's memory accesses
 against other cache designs.
 
+```
+node asm/profile.js --sim /path/to/simulator [--game zork2] ["keys"]
+node asm/cachesim.js [--game zork2] ["keys"]
+```
+
+Both were updated for five bytes a word in January 2027. `profile.js` builds the
+interpreter itself, counts overlay code under its overlay, and measures drum time with
+the simulator's own drum model: for Zork I's nine test moves, 132 s of computing, a
+quarter of it drum transfers. `cachesim.js` gives each design's IAS cost and an
+estimated drum time; five frames need 26% fewer transfers than four.
+
 Later (December 2026) Roger Holmes suggested shorter code for the busiest routines,
 using the Mill Switch's binary versions of functions 76 (add one to a store word) and
 78 (compare without changing B): FETCHB adds one to the PC in the store, MEMADDR adds
