@@ -74,7 +74,7 @@ for (const [op, a, v] of ops) {
 
 // ---- driver
 const hex = (n, d) => n.toString(16).toUpperCase().padStart(d, '0');
-// IAS: program 0100-0599, tables 0600-0869, operations 0870-1099, frames 1100-1399 (five of 60 words), results 1740+
+// IAS: program 0100-0599, tables 0600-0869, operations 0870-1099, frames 1100-1519 (seven of 60 words), results 1740+
 const OPS = 870, RES = 1740;
 if (OPS + ops.length + 1 > 1100 || RES + ops.length > 2000) throw new Error('too many operations (225 at most)');
 let driver = `
@@ -111,7 +111,8 @@ ORB:    CALL RDB
         J    SAVE
 ORW:    CALL RDW
         J    SAVE
-OWB:    CALL WRB
+OWB:    LDB  ZV
+        CALL WRB
         J    NEXT
 SAVE:   LDB  ZV
         MOD  I
@@ -160,7 +161,8 @@ I:      DEC  0
 OPW:    WORD 000000000000
 OPC:    WORD 000000000000
 K2:     DEC  2
-KFFH:   WORD 0000000000FF   ; (zdata.asm has these in the interpreter)
+K1:     DEC  1              ; (zdata.asm has these in the interpreter)
+K3:     DEC  3
 K8:     DEC  8
 OPS     EQU  ${OPS}
 RES     EQU  ${RES}
@@ -170,7 +172,7 @@ ops.forEach(([op, a, v], i) => { driver += `        WORD 0${op}${hex(a, 5)}0${he
 driver += '        WORD 000000000000\n';
 
 execFileSync('node', [path.join(__dirname, 'gen-memtables.js'), layoutFile, path.join(__dirname, 'memtables.asm'),
-  '--base', '600', '--frames', '1100', '--nfr', '5'], { stdio: 'inherit' });
+  '--base', '600', '--frames', '1100', '--nfr', '7'], { stdio: 'inherit' });
 const read = f => ({ file: f, text: fs.readFileSync(path.join(__dirname, f), 'utf8') });
 // MEMFLUSH lives in overlay 5 (ovl.asm): take its source and assemble it with the rest
 const ovl = fs.readFileSync(path.join(__dirname, 'ovl.asm'), 'utf8').replace(/\r\n/g, '\n');

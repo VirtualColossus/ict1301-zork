@@ -25,12 +25,12 @@ function build(opt) {
   const layoutFile = G.layout(opt.zf);
   const L = JSON.parse(fs.readFileSync(layoutFile));
   const R = L.regions, C = L.constants;
-  const nfr = opt.nfr || parseInt(process.env.ZNFR, 10) || 5;
+  const nfr = opt.nfr || parseInt(process.env.ZNFR, 10) || 7;
 
   const nrb = Math.ceil(C.dynamicPages * 6 / 20);
   const read = f => ({ file: f, text: fs.readFileSync(path.join(dir, f), 'utf8') });
   const CODE = 10;
-  const make = (ovlSize, ovlDrum, memtSize = 110, tabSize = 80, copyDec = 0) => {
+  const make = (ovlSize, ovlDrum, memtSize = 110, tabSize = 120, copyDec = 0) => {
     // IAS from the top down
     const WB = 2000 - 30, BUF = WB - 10;
     const abWords = Math.ceil(R.abbrevs.words / 10) * 10;
@@ -77,7 +77,7 @@ KSEP3:  WORD ${hex(seps[2], 12)}
 KNDYN:  DEC  ${C.dynamicPages}
 NRB     EQU  ${nrb}   ; runs of 20 decades that hold dynamic memory
 COPYD   EQU  ${copyDec}   ; drum decade of RESTART's copy of them
-KMAGIC: WORD 5A4F524B${hex(C.release !== undefined ? C.release : L.story.release, 4)}   ; ZORK and the release
+KMAGIC: WORD 5A524B32${hex(C.release !== undefined ? C.release : L.story.release, 4)}   ; ZRK2 (the save format) and the release
 ${ovlt}`;
     fs.writeFileSync(path.join(dir, 'zconst.asm'), zconst);
     const boot = `

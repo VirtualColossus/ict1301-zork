@@ -24,17 +24,12 @@
 ; PRINTS - print the string at text pointer TPTR
 ; ---------------------------------------------------------------------
 PRINTS: ENTER LPRS
-        LDB  TPTR           ; split the pointer: offset in decade
-        AND  M1
-        STB  OFF
-        LDB  TPTR           ; decade = word address div 10
-        SRB  1
-        AND  M4
-        STB  DEC
-        LDB  TPTR           ; starting code position
-        SRB  5
-        AND  M1
-        STB  POS
+        LDB  TPTR           ; split the pointer:
+        SRBC 1
+        STC  OFF            ; offset in decade
+        SRBC 4
+        STC  DEC            ; decade
+        STB  POS            ; starting code position
         CALL LOADDEC
         CALL LOADW
 PSKIP:  DLD  POS            ; skip POS codes in the first word
@@ -48,13 +43,11 @@ PLOOP:  CALL NEXTC          ; next code in CODE
         JI   3, PCHAR       ; below C0: an ordinary code
         STB  ABN            ; C0-F9: code - C0 is the abbreviation number
         LDB  CODE
-        HSUB KFF
+        HCMP KFF
         JI   1, PDONE       ; FF: end of string
-        LDB  CODE
-        HSUB KFE
+        HCMP KFE
         JI   1, PFE
-        LDB  CODE
-        HSUB KFD
+        HCMP KFD
         JI   1, PFD
         CALL PRABB
         J    PLOOP
@@ -82,10 +75,8 @@ NEXTC:  ENTER LNXC
         DLD  CNT
         JI   1, NXW         ; word used up
 NXG:    LDB  CURW
-        AND  M2
-        STB  CODE
-        LDB  CURW
-        SRB  2
+        SRBC 2
+        STC  CODE
         STB  CURW
         DDEC CNT
 LNXC:   WORD 000000000000   ; link (the routine falls into it)
@@ -112,18 +103,13 @@ LLW:    WORD 000000000000   ; link (the routine falls into it)
 ; LOADDEC - make sure decade DEC is in BUF
 LOADDEC: ENTER LLD
         DLD  DEC
-        DSUB LOADED
-        JI   1, LDRET       ; already there
-        LDB  DTEMPL         ; build 81 BUF / 01 dddd in DSLOT and obey it
-        STB  DSLOT
-        LDB  DEC
-        OR   DSLOT
-        LDB  DEC
+        DCMP LOADED
+        JI   1, LLD         ; already there
+        COPY DTEMPL, 1, DSLOT   ; build 81 BUF / 01 dddd in DSLOT and obey it
         STB  LOADED
-        J    DSLOT
-LDRET:  RET  LLD
+        OR   DSLOT
 DSLOT:  WORD 000000000000   ; the drum transfer
-        J    LDRET
+LLD:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; PRABB - print abbreviation ABN (decimal) from the IAS
@@ -135,13 +121,12 @@ PRABB:  ENTER LPAB
         DLD  K6
         STB  ABC
 PAL:    LDB  ABW
-        AND  M2
-        STB  CODE
+        SRBC 2
+        STC  CODE
+        STB  ABW
+        LDB  CODE
         HSUB KFF
         JI   1, PARET       ; end of the abbreviation
-        LDB  ABW
-        SRB  2
-        STB  ABW
         CALL OUTC
         DDEC ABC
         JI   1, PARET       ; six codes: the word is used up
@@ -154,17 +139,14 @@ PARET:  RET  LPAB
 OUTC:   ENTER LOUT
         HLD  CODE
         JI   1, ONL         ; 00 new line
-        HSUB K20
+        HCMP K20
         JI   1, OSP         ; 20 space
-        LDB  CODE
-        HSUB KB5
+        HCMP KB5
         JI   1, OSH         ; shift codes take no column
-        LDB  CODE
-        HSUB KBC
+        HCMP KBC
         JI   1, OSH
         DINC WLEN
-OSH:    LDB  CODE
-        MOD  WCNT
+OSH:    MOD  WCNT
         STB  WB
         DINC WCNT
         DLD  WCNT
@@ -231,15 +213,13 @@ FLRET:  RET  LFL
 ; ---------------------------------------------------------------------
 TYPEC:  ENTER LTYP
         LDB  CODE
-        HSUB KB5
+        HCMP KB5
         JI   1, TUP
-        LDB  CODE
-        HSUB KBC
+        HCMP KBC
         JI   1, TLO
 TWAIT:  JI   67, TGO        ; wait for type out ready
         J    TWAIT
-TGO:    LDB  CODE
-        TYPE
+TGO:    TYPE
 LTYP:   WORD 000000000000   ; link (the routine falls into it)
 TUP:    JI   69, TRET       ; already upper case
         J    TWAIT
@@ -266,20 +246,13 @@ ABW:    WORD 000000000000
 ABC:    DEC  0
 FI:     DEC  0
 LPRS:   WORD 000000000000   ; return links
-LLD:    WORD 000000000000
 LPAB:   WORD 000000000000
 LFL:    WORD 000000000000
 DTEMPL: DRUMRD BUF, 1, 0     ; 81 BUF / 01 0000: decade ORed in
-K6:     DEC  6
-K10:    DEC  10
-K40:    DEC  40
 K140:   DEC  140
 KBUFMAX: DEC BUFMAX
 KW1:    DEC  WIDTH+1
-K20:    WORD 000000000020
 KB5:    WORD 0000000000B5
 KBC:    WORD 0000000000BC
-KC0:    WORD 0000000000C0
 KFD:    WORD 0000000000FD
 KFE:    WORD 0000000000FE
-KFF:    WORD 0000000000FF

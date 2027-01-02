@@ -35,6 +35,8 @@
  *   DLD a  60  B := (a)    decimal   DADD a 62  B += (a)         DSUB a 63  B -= (a)
  *   DINC a 66  (a) += 1    decimal   DDEC a 67  (a) -= 1
  *   HLD a  70  B := (a)    mill      HADD a 72  B += (a)         HSUB a 73  B -= (a)
+ *   DCMP a 68, HCMP a 78   A := (a) - B, decimal or mill: sets indicators 1-3, B unchanged
+ *   COPY a,n,b  45: n words (1-20) from a to b (whole word)
  *   SRB n  57  shift B right n digits, zeros in
  *   SLB n  55  shift B left n digits, zeros in
  *   SRBC n 59  shift B right n digits, zeros in; the n digits shifted out go to
@@ -79,7 +81,7 @@ function assemble(src, predefined = {}) {
   for (const [k, v] of Object.entries(predefined)) syms[k.toUpperCase()] = { value: v };
 
   const OPS = { LDB: 37, STB: 42, STA: 41, CLR: 40, AND: 35, OR: 36, DLD: 60, DADD: 62, DSUB: 63, DINC: 66, DDEC: 67,
-    HLD: 70, HADD: 72, HSUB: 73, SRB: 57, SLB: 55, SRBC: 59, STC: 43, HINC: 76, HDEC: 77, HCMP: 78, MOD: 28, ENTER: 41 };
+    HLD: 70, HADD: 72, HSUB: 73, SRB: 57, SLB: 55, SRBC: 59, STC: 43, HINC: 76, HDEC: 77, HCMP: 78, DCMP: 68, MOD: 28, ENTER: 41 };
 
   // Two passes: pass 1 lays out addresses, pass 2 emits.
   let words, listing, segments;
@@ -114,7 +116,7 @@ function assemble(src, predefined = {}) {
     };
     const emitWord = (l, r, srcText) => { flush(); startWord(); cur.l = l; cur.r = r; cur.src.push(srcText); half = 2; flush(); };
     const addrField = (a, where) => { if (a < 0 || a > 3999) throw new Error(`${where}: address ${a} out of range`); return String(a).padStart(4, '0'); };
-    const jumpField = (a, where) => { if (a < 0 || a > 1999) throw new Error(`${where}: jump address ${a} out of range`); return String(4 + Math.floor(a / 1000)) + String(a % 1000).padStart(3, '0'); };
+    const jumpField = (a, where) => { if (pass === 2 && (a < 0 || a > 1999)) throw new Error(`${where}: jump address ${a} out of range`); a = Math.max(a, 0); return String(4 + Math.floor(a / 1000)) + String(a % 1000).padStart(3, '0'); };
     const fn = n => String(n).padStart(2, '0');
 
     for (const { text, where } of lines) {
@@ -176,6 +178,7 @@ function assemble(src, predefined = {}) {
           emit('00' + jumpField(val(ops[0], where), where), src); break;
         case 'RET': emit('00' + jumpField(val(ops[0], where), where), src); break;
         case 'DRUMRD': emitWord('81' + addrField(val(ops[0], where), where), fn(val(ops[1], where)) + addrField(val(ops[2], where), where), src); break;
+        case 'COPY': emitWord('45' + addrField(val(ops[0], where), where), fn(val(ops[1], where)) + addrField(val(ops[2], where), where), src); break;
         case 'DRUMWR': emitWord('80' + addrField(val(ops[0], where), where), fn(val(ops[1], where)) + addrField(val(ops[2], where), where), src); break;
         default:
           if (OPS[mn] === undefined) throw new Error(`${where}: unknown mnemonic ${mn0}`);

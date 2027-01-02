@@ -34,7 +34,7 @@ for another game).
 ## Layout (Zork I)
 
 Zork's data fills the main drums up to word 29187, and the interpreter's five overlays
-follow it, to word 29819. The build (`asm/build.js`) then puts RESTART's copy of dynamic
+follow it, to word 29809. The build (`asm/build.js`) then puts RESTART's copy of dynamic
 memory on the next multiple of 20 decades; the installation tape's loader makes the copy
 (see [INSTALL-TAPE.md](INSTALL-TAPE.md)). The reserved bands are untouched. All three
 games are laid out this way.
@@ -45,8 +45,8 @@ games are laid out this way.
 | The rest of memory, pages 45–274 | 02700–16499 | 13,800 |
 | Flexowriter text | 16500–26265 | 9,766 |
 | String, abbreviation, dictionary, keyboard and character tables | 26270–29187 | 2,918 |
-| The interpreter's five overlays (615 words, each starting on a fresh decade) | 29190–29819 | 630 |
-| Unused, so that the copy starts on a multiple of 20 decades | 29820–29999 | 180 |
+| The interpreter's five overlays (605 words, each starting on a fresh decade) | 29190–29809 | 620 |
+| Unused, so that the copy starts on a multiple of 20 decades | 29810–29999 | 190 |
 | RESTART's copy of decades 0–279 (dynamic memory) | 30000–32799 | 2,800 |
 | Free | 32800–35999 | 3,200 |
 
@@ -54,14 +54,14 @@ games are laid out this way.
 gives their formats.
 
 Memory is in 256-byte pages of 52 words, 5 bytes a word; the last word holds only
-byte 255. Digits 1-2 of each word give the number of bytes in it (5, or 1 in the last
-word) and digits 3-12 hold the bytes, first byte first. Every page starts on a decade
+byte 255. Digits 1-2 of each word give the number of bytes in it less one (4, or 0 in the
+last word) and digits 3-12 hold the bytes, first byte first. Every page starts on a decade
 boundary 60 words apart (page p is at decade 6p), so any page is read, or written back,
 with one 6-decade transfer.
 
 Until January 2027 pages were 64 words of 4 bytes, 70 words apart. Packing five bytes
 into a word was Roger Holmes's suggestion; the shorter pages leave room in the IAS for
-five page frames instead of four, and free 2,700 to 2,900 drum words in each game.
+more page frames (five instead of four at first, seven now), and free 2,700 to 2,900 drum words in each game.
 
 Saved games go to magnetic tape, which keeps the drum free for the interpreter.
 
@@ -77,10 +77,9 @@ drums hold, so until January 2027 RESTART reloaded from the installation tape in
 | The rest of memory, pages 46–293 | 02760–17639 | 14,880 |
 | Flexowriter text | 17640–28796 | 11,157 |
 | String, abbreviation, dictionary, keyboard and character tables | 28800–31777 | 2,978 |
-| The interpreter's five overlays (615 words, each starting on a fresh decade) | 31780–32409 | 630 |
-| Unused, so that the copy starts on a multiple of 20 decades | 32410–32599 | 190 |
-| RESTART's copy of decades 0–279 (dynamic memory) | 32600–35399 | 2,800 |
-| Free | 35400–35999 | 600 |
+| The interpreter's five overlays (605 words, each starting on a fresh decade) | 31780–32399 | 620 |
+| RESTART's copy of decades 0–279 (dynamic memory) | 32400–35199 | 2,800 |
+| Free | 35200–35999 | 800 |
 
 The punctuation rules are the same as for Zork I. Zork II's text has its own
 abbreviations, chosen by the same method.
@@ -93,7 +92,8 @@ abbreviations, chosen by the same method.
 | The rest of memory, pages 50–295 | 03000–17759 | 14,760 |
 | Flexowriter text | 17760–27873 | 10,114 |
 | String, abbreviation, dictionary, keyboard and character tables | 27880–30567 | 2,688 |
-| The interpreter's five overlays (615 words, each starting on a fresh decade) | 30570–31199 | 630 |
+| The interpreter's five overlays (605 words, each starting on a fresh decade) | 30570–31189 | 620 |
+| Unused, so that the copy starts on a multiple of 20 decades | 31190–31199 | 10 |
 | RESTART's copy of decades 0–299 (dynamic memory) | 31200–34199 | 3,000 |
 | Free | 34200–35999 | 1,800 |
 

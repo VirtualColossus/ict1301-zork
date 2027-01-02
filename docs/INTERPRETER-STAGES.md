@@ -108,7 +108,7 @@ checks every value read, and after `MEMFLUSH` it checks every byte of memory on 
 drum. Five different seeds all pass.
 
 The test now runs the current memory routines: five bytes a word, pages 60 words
-apart and five frames of 60 words, with `MEMFLUSH` taken from overlay 5 in
+apart and seven frames of 60 words, with `MEMFLUSH` taken from overlay 5 in
 `ovl.asm`. Since January 2027 it also reads and writes words that straddle two drum
 words, and bytes 254 and 255 (the last full word of a page and its one-byte word).
 Five seeds, and a run of 229 operations, all pass.
@@ -121,7 +121,7 @@ With the stage 2 design (eight frames, pages 70 words apart) a read from a cache
 took about 1.3 ms; a page not in the cache added one drum transfer of 7 decades (about
 10 ms on average, 4 to 15 ms depending on where the drum is in its turn), and another if
 the page it replaced had to be written back. IAS used by the test now: program
-0100–0390, tables 0600–0715, frames 1100–1399.
+0100–0386, tables 0600–0727, frames 1100–1519.
 
 ## Stage 3: the Z-machine
 
@@ -180,19 +180,20 @@ characters of output.
 
 | IAS | Use |
 |---|---|
-| 0010-1070 | Interpreter code and data |
-| 1080-1189 | Z-machine stack, 110 words (the most seen in play is 90) |
-| 1190-1267 | Dispatch tables |
-| 1270-1385 | Memory tables |
-| 1390-1579 | Overlay area |
-| 1580-1879 | 5 page frames of 60 words |
+| 0010-920 | Interpreter code and data (9 words spare after it) |
+| 930-1039 | Z-machine stack, 110 words (the most seen in play is 90) |
+| 1040-1135 | Dispatch tables |
+| 1140-1267 | Memory tables |
+| 1270-1459 | Overlay area |
+| 1460-1879 | 7 page frames of 60 words |
 | 1880-1959 | 80 abbreviations |
 | 1960-1999 | Drum buffer, word-wrap buffer |
 
 ### Speed
 
-About 20 s of computing per move, plus typing: roughly 6 s of drum transfers
-(page misses) and 14 s of 1301 instructions, about 570 for each Z-instruction.
+For Zork I's nine test moves: 109 s of computing, plus typing. A quarter of it is drum
+transfers, mostly page misses; the rest is 1301 instructions, about 380 for each
+Z-instruction.
 `profile.js` shows where the time goes; `cachesim.js` replays Zork's memory accesses
 against other cache designs.
 
@@ -203,9 +204,9 @@ node asm/cachesim.js [--game zork2] ["keys"]
 
 Both were updated for five bytes a word in January 2027. `profile.js` builds the
 interpreter itself, counts overlay code under its overlay, and measures drum time with
-the simulator's own drum model: for Zork I's nine test moves, 132 s of computing, a
-quarter of it drum transfers. `cachesim.js` gives each design's IAS cost and an
-estimated drum time; five frames need 26% fewer transfers than four.
+the simulator's own drum model. `cachesim.js` gives each design's IAS cost and an
+estimated drum time; for Zork I, seven frames need 24% fewer transfers than five, and five
+26% fewer than four.
 
 Later (December 2026) Roger Holmes suggested shorter code for the busiest routines,
 using the Mill Switch's binary versions of functions 76 (add one to a store word) and
@@ -238,21 +239,56 @@ words, and the installation tapes by 15 to 17 blocks. That left room on the drum
 RESTART's copy of dynamic memory again (see Stage 5); restart's constants moved into
 overlay 5 with it, leaving 9 words spare.
 
+A fourth round from Roger (January 2027) made the nine-move test 17% faster for Zork I
+and 18% for Zork II and III, again with every Z-instruction and all the output
+unchanged. Measured one on top of the other for Zork I (132.1 s before):
+
+| Change | Time | IAS words spare |
+|---|---|---|
+| Many small savings (below) | 125.5 s | 89 |
+| First order of each case moved into its dispatch table word | 125.4 s | 136 |
+| Dispatch on the opcode's top digit | 115.5 s | 139 |
+| Seven page frames instead of five | 109.2 s | 9 |
+
+* Routines hand values over in B: FETCHB, RDB, RDW and DRUMWORD leave their result there,
+  and READVAR, WRITEVAR, WRB, STORERES and DRUMWORD take their argument there, so the
+  loads and stores around the calls have gone.
+* FETCHB counts down the bytes left before it takes one, and jumps when the count goes
+  negative. Digits 1-2 of each memory word therefore hold its number of bytes less one.
+* BRTEST adds the condition (0 for true, 80 for false) to the branch byte and tests one
+  bit, instead of four jumps.
+* Comparisons in `print.asm` use 78, which keeps the code in B, and NEXTC and PRINTS
+  split words with 59. LOADDEC and OVLOAD run into the drum order they have just built.
+* Duplicate constants share a word, and 1-8, 10, 20, 40 and 80 (hex) are labels on the
+  PLENT and BITMASK tables, which hold those values anyway.
+* A dispatch table word holds the instruction's first order and then a jump to the rest,
+  so the overlay stubs and the shortest instructions fit in the table entirely.
+* TTOP switches on the opcode's top digit, which gives the form and the operand types, so
+  the common two-operand instructions fetch their operands without testing any types.
+
+The same round fixed a bug in RESTORE: see Stage 5.
+
 ## Stage 5: save, restore, restart
 
 All three are in overlay 5.
 
 **SAVE** writes the game to the magnetic tape on **deck 2**, which needs a writing
 ring. It writes changed pages back to the drum, rewinds the tape and writes 46
-blocks: a header (`ZORK` and the release, the PC at the save instruction's branch,
+blocks: a header (`ZRK2` and the release, the PC at the save instruction's branch,
 the frame and stack pointers, the random seed, then the Z-machine stack), then the
 45 pages of dynamic memory, 52 words each, passed from the drum through frame 0.
 About 5 seconds. With no tape on deck 2, or one without a writing ring, it fails and
 Zork says "Failed.".
 
-**RESTORE** rewinds deck 2, reads the header, checks it starts with `ZORK` and the
+**RESTORE** rewinds deck 2, reads the header, checks it starts with `ZRK2` and the
 release, reads each page into frame 0 and writes it to the drum, then restores the
 stack and pointers and carries on from the save ("Ok.").
+
+The header is read into a page frame, so RESTORE writes changed pages back first, and
+empties the page cache if the header is wrong. Until January 2027 it did neither: after
+"Failed." the game went on with a page overwritten by the header, and soon went wrong.
+Save tapes from before the seven-frame version began with `ZORK`; they are refused,
+because their pages and stack are laid out differently.
 
 **RESTART** copies dynamic memory back from a spare copy on the drum, 20 decades at a
 time through the page frames, then empties the page cache and starts again: about
@@ -281,9 +317,9 @@ loads from the tape, then saves, restores and restarts: 13,582 instructions.
 ## Stage 6: the installation tape
 
 `mktape.js` makes `zork-tape.MTF`: the loader (`loader.asm`), the drums and the
-interpreter, 189 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
+interpreter, 190 blocks. `INSTALL-TAPE.md` tells the operator how to load it: Zork's
 tape on deck 1, a blank tape on deck 2, three bootstrap words at IAS 0000-0002, CR1 =
-004000, Start. About 26 seconds later Zork types its opening.
+004000, Start. About 25 seconds later Zork types its opening.
 
 Three boot cards (`mkcards.js`, `zork-boot-cards.json`) do the same without the
 console: Initial Orders reads them in its IAS-only mode (Manual Indicator 29), checks

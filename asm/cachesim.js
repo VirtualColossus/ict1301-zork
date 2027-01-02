@@ -11,7 +11,7 @@
  * simulator's drum: on average half a turn (5.7 ms) to reach the first decade,
  * then 0.57 ms a decade. Changing drum section costs more (up to a turn), which
  * this leaves out, so real times are somewhat longer.
- * The interpreter uses 5 frames of 256 bytes, least recently used.
+ * The interpreter uses 7 frames of 256 bytes, least recently used.
  */
 'use strict';
 const path = require('path');
@@ -46,10 +46,10 @@ function sim(nfr, pageBytes, policy) {
   const dec = decadesFor(pageBytes), ms = 5.7 + 0.57 * dec;
   return { reads, writes, total: reads + writes, ias: nfr * dec * 10, secs: (reads + writes) * ms / 1000 };
 }
-const designs = [[5, 256, 'lru', 'the interpreter'], [4, 256, 'lru', 'four bytes a word had room for four'], [4, 256, 'direct', ''],
-  [3, 256, 'lru', ''], [6, 256, 'lru', ''], [7, 256, 'lru', ''], [8, 256, 'lru', ''], [10, 128, 'lru', ''], [12, 128, 'lru', ''],
+const designs = [[7, 256, 'lru', 'the interpreter'], [5, 256, 'lru', 'until January 2027'], [4, 256, 'lru', 'four bytes a word had room for four'], [4, 256, 'direct', ''],
+  [3, 256, 'lru', ''], [6, 256, 'lru', ''], [8, 256, 'lru', ''], [10, 128, 'lru', ''], [12, 128, 'lru', ''],
   [20, 64, 'lru', ''], [24, 64, 'lru', '']];
-const base = sim(5, 256, 'lru').total;
+const base = sim(7, 256, 'lru').total;
 console.log('frames x page    policy  IAS words  drum reads + writes = transfers   time     vs now');
 for (const [n, pb, pol, note] of designs) {
   const s = sim(n, pb, pol);

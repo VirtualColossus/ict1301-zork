@@ -111,7 +111,7 @@ checked instruction by instruction.
 **Saved games are Flossie's own.** `save` writes to the tape on deck 2: Zork's stack and
 position, then the pages of dynamic memory (46 blocks for Zork I, 47 for Zork II, 51 for
 Zork III). It is not a Quetzal file, and `restore` reads only tapes written this way by
-the same game and release.
+the same game and release, since the save format changed in January 2027.
 
 **RESTART copies from the drum.** The installation tape's loader keeps a copy of dynamic
 memory on the drum, after the overlays, and `restart` copies it back (about 2 seconds).
@@ -124,8 +124,8 @@ from the installation tape on deck 1, which had to stay mounted.
 |---|---|
 | Story file version | 3 only |
 | Z-machine stack | 110 words, for values and call frames together. The deepest seen in play is 90. |
-| Pages of memory in the IAS at once | 4 of 256 bytes, the rest paged from the drum |
-| Drum space | The game's memory, its converted text, the tables and the interpreter's overlays must fit in the 36,000 words of the three main drum bands. Zork I uses about 32,800, Zork II about 35,400 and Zork III about 34,200, including RESTART's copy of dynamic memory (2,800 to 3,000 words). |
+| Pages of memory in the IAS at once | 7 of 256 bytes, the rest paged from the drum |
+| Drum space | The game's memory, its converted text, the tables and the interpreter's overlays must fit in the 36,000 words of the three main drum bands. Zork I uses about 32,800, Zork II about 35,200 and Zork III about 34,200, including RESTART's copy of dynamic memory (2,800 to 3,000 words). |
 | Line width | 72 characters |
 
 ## What hasn't been done

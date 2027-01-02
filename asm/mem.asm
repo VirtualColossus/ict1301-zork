@@ -3,13 +3,14 @@
 ;
 ; RDB   ZV := byte at Z-address ZA
 ; RDW   ZV := 16-bit word at ZA (big-endian; any alignment)
-; WRB   byte at ZA := low two digits of ZV
+; WRB   byte at ZA := low two digits of B (kept in ZV)
+; (RDB and RDW leave the value in B too; after RDB indicator 1 shows if it is 0)
 ; WRW   word at ZA := low four digits of ZV
 ; (MEMFLUSH, which writes every changed page back, is in overlay OV5 with save and restore)
 ;
 ; ZA and ZV are binary (hex digits). Memory is in 256-byte pages of 52 words,
-; 5 bytes a word in digits 3-12 (digits 1-2: how many bytes the word holds,
-; 5, or 1 for word 51, which holds byte 255); page p is on the drum at decade
+; 5 bytes a word in digits 3-12 (digits 1-2: how many bytes the word holds
+; less one: 4, or 0 for word 51, which holds byte 255); page p is on the drum at decade
 ; 6p. Pages are cached in NFR IAS frames of 60 words, any page in any frame.
 ; The page used last is checked first; otherwise every frame's tag is
 ; compared; a page not cached replaces the one used longest ago, which is
@@ -118,6 +119,7 @@ LRW:    WORD 000000000000   ; link (the routine falls into it)
 ; WRB / WRW
 ; ---------------------------------------------------------------------
 WRB:    ENTER LWB
+        STB  ZV
         CALL MEMADDR
         CALL MARKD
         MOD  KB
@@ -170,11 +172,9 @@ WRW:    ENTER LWW
 WWSPLIT: LDB ZV             ; high byte at ZA, low byte at ZA+1
         STB  WWV
         SRB  2
-        STB  ZV
         CALL WRB
         HINC ZA
         LDB  WWV
-        STB  ZV
         CALL WRB
         HDEC ZA
         LDB  WWV

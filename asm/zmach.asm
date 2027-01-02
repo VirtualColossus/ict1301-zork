@@ -23,7 +23,7 @@ ZSTART: CLR  ZSTK           ; (saved with the stack)
         DADD K1
         STB  SPA
         LDB  KINITPC
-        STB  PCZ
+NEWPC:  STB  PCZ
         CLR  PCC            ; (PC moved: fetch afresh)
         CLR  PCVAL
 
@@ -36,143 +36,95 @@ MAIN:   LDB  PCZ
         LDB  CLOCK
         MOD  PCF
         STB  USE
-        CLR  NOPS
-        CALL FETCHB
-        LDB  ZV
-        STB  OPB
-        HSUB K80H
-        JI   3, FLONG       ; 00-7F long form
-        LDB  OPB
-        HSUB KC0H
-        JI   3, FSHORT      ; 80-BF short form
-        CALL FETCHB         ; C0-FF variable form: operand types byte
-        LDB  ZV
-        STB  TB
-        SRB  1              ; types: two bits each, from the top
+        CALL FETCHB         ; the opcode
+        SRBC 1
+        STC  NUM            ; its low digit: which instruction
+        STB  OPH            ; its top digit: the form and operand types
+        MOD  OPH
+        J    TTOP
+
+; 00-7F long form: two operands, small constant (S) or variable (V). The table
+; has fetched the first one's byte.
+LSV:    STB  OP1
+        J    L2V
+LVV:    CALL READVAR
+        STB  OP1
+L2V:    CALL FETCHB
+        CALL READVAR
+        STB  OP2
+        J    LDISP
+LSS:    STB  OP1
+        J    L2S
+LVS:    CALL READVAR
+        STB  OP1
+L2S:    CALL FETCHB
+        STB  OP2
+LDISP:  DLD  K2             ; (je looks at the number of operands)
+        STB  NOPS
+        LDB  OPH
+        AND  K1
+        JI   1, LDA
+        MOD  NUM
+        J    T2OPB
+LDA:    MOD  NUM
+        J    T2OPA
+
+; 80-AF short form: one operand
+D1V:    CALL READVAR
+D1S:    STB  OP1
+        MOD  NUM
+        J    T1OP
+
+; C0-FF variable form: B = the operand types, two bits each from the top
+VTYPES: SRBC 1
+        STC  TB
         STB  HT
+        CLR  NOPS
         MOD  HT
         DLD  T0X            ; (digit div 4)
         CALL GETOPT
-        LDB  TB
-        SRB  1
-        AND  M3
+        LDB  HT
+        AND  K3
         CALL GETOPT
-        LDB  TB
-        AND  M1
-        STB  HT
-        MOD  HT
+        MOD  TB
         DLD  T0X
         CALL GETOPT
         LDB  TB
-        AND  M3
+        AND  K3
         CALL GETOPT
-        LDB  OPB
-        AND  K20H
-        JI   1, D2OP        ; C0-DF: a 2OP instruction in variable form
-        J    DVAR
+VDISP:  MOD  OPH
+        J    TVAR-12
 
-; long form: two operands, small constant or variable
-FLONG:  LDB  OPB
-        AND  K40H
-        JI   1, FL1S
-        DLD  K2
-        J    FL1
-FL1S:   DLD  K1
-FL1:    STB  OPT
-        CALL GETOP
-        LDB  OPB
-        AND  K20H
-        JI   1, FL2S
-        DLD  K2
-        J    FL2
-FL2S:   DLD  K1
-FL2:    STB  OPT
-        CALL GETOP
-        J    D2OP
-
-; short form: one operand, or none
-FSHORT: LDB  OPB
-        SRB  1
-        AND  M3
-        STB  OPT
-        HSUB K3
-        JI   1, D0OP
-        CALL GETOP
-        J    D1OP
-
-; GETOPT - fetch an operand of the type in B (3 = none: skip)
+; GETOPT - fetch an operand of the type in B into OPV + NOPS
+; (0 large, 1 small, 2 variable; 3 = no more: go and obey the instruction)
 GETOPT: ENTER LGT
-        STB  OPT
-        HSUB K3
-        JI   1, GTRET
-        CALL GETOP
-GTRET:  RET  LGT
-
-; GETOP - fetch an operand of type OPT (0 large, 1 small, 2 variable)
-; into OPV + NOPS
-GETOP:  ENTER LGO
-        HLD  OPT
-        JI   1, GOLARGE
-        HSUB K1
+        HSUB K2
+        JI   1, GOVAR
+        JI   2, VDISP
+        HADD K1
         JI   1, GOSMALL
-        CALL FETCHB         ; variable
-        LDB  ZV
-        STB  VN
+        CALL FETCHW
+        J    GOSAVE
+GOVAR:  CALL FETCHB
         CALL READVAR
         J    GOSAVE
-GOLARGE: CALL FETCHW
-        J    GOSAVE
 GOSMALL: CALL FETCHB
-GOSAVE: LDB  ZV
-        MOD  NOPS
+GOSAVE: MOD  NOPS
         STB  OPV
         DINC NOPS
-LGO:    WORD 000000000000   ; link (the routine falls into it)
-
-; ---- dispatch: the opcode's low digit indexes a table of jumps
-D2OP:   LDB  OPB
-        AND  M1
-        STB  NUM
-        LDB  OPB
-        AND  K10H
-        JI   1, D2A
-        MOD  NUM
-        J    T2OPB
-D2A:    MOD  NUM
-        J    T2OPA
-D1OP:   LDB  OPB
-        AND  M1
-        STB  NUM
-        MOD  NUM
-        J    T1OP
-D0OP:   LDB  OPB
-        AND  M1
-        STB  NUM
-        MOD  NUM
-        J    T0OP
-DVAR:   LDB  OPB
-        AND  M1
-        STB  NUM
-        LDB  OPB
-        AND  K10H
-        JI   1, DVA
-        MOD  NUM
-        J    TVARB
-DVA:    MOD  NUM
-        J    TVARA
+LGT:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; Fetching from PC
 ; ---------------------------------------------------------------------
+; FETCHB - B := the next byte
 FETCHB: ENTER LFB
-        DLD  PCC            ; bytes left in the word in hand
-        JI   1, FBLOAD
+        DDEC PCC            ; one byte fewer in the word in hand
+        JI   3, FBLOAD      ; (none was left)
 FBGET:  LDB  PCW            ; the next byte is in digits 1-2
         RAW  580010         ; the byte to B, the other bytes to the top of C
         AND  M2             ; (58 fills B with 9s when the byte is 50-9F)
-        STB  ZV
         STC  PCW
-        DDEC PCC
         HINC PCZ
 LFB:    WORD 000000000000   ; link (the routine falls into it)
 FBLOAD: DLD  PCVAL          ; the next word: in the same frame?
@@ -190,7 +142,7 @@ FBNEXT: DINC PCWA
         LDB  0
         RAW  540002         ; circulate: the bytes to the top, the count to the bottom
         STB  PCW
-        AND  M2             ; how many bytes the word holds (5, or 1 at byte FF)
+        AND  M2             ; bytes left after this one (4, or 0 at byte FF)
         STB  PCC
         J    FBGET
 FBSLOW: LDB  PCZ            ; find the PC's page and remember where it is
@@ -217,22 +169,26 @@ FBSLOW: LDB  PCZ            ; find the PC's page and remember where it is
         STB  PCVAL
         J    FBGET
 
+; FETCHW - B, ZV := the next two bytes
 FETCHW: ENTER LFW
         CALL FETCHB
-        LDB  ZV
         SLB  2
         STB  FWHI
         CALL FETCHB
-        LDB  ZV
         OR   FWHI
         STB  ZV
 LFW:    WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
-; Variables: READVAR VN -> ZV, WRITEVAR ZV -> VN.
-; Indicator 11 set: variable 0 is the top of the stack, not a push or pop.
+; Variables: READVAR variable B -> B and ZV, WRITEVAR B -> variable VN.
+; Indicator 11 set: variable 0 is the top of the stack, not a push or pop
+; (READVAR11 sets it first; the caller unsets it).
 ; ---------------------------------------------------------------------
+READVAR11: ENTER LRV
+        SET  11
+        J    RVGO
 READVAR: ENTER LRV
+RVGO:   STB  VN
         HLD  VN
         JI   1, RVSTK
         HSUB K10H
@@ -259,7 +215,6 @@ RVT2:   MOD  LA
 LRV:    WORD 000000000000   ; link (the routine falls into it)
 
 WRITEVAR: ENTER LWV
-        LDB  ZV
         AND  M4
         STB  ZV
         HLD  VN
@@ -304,22 +259,19 @@ LGA:    WORD 000000000000   ; link (the routine falls into it)
 ; ---------------------------------------------------------------------
 ; Results and branches
 ; ---------------------------------------------------------------------
-; STORERES - store RV in the variable named by the next byte, then carry on
-STORERES: CALL FETCHB
-        LDB  ZV
+; STORERES - store B in the variable named by the next byte, then carry on
+STORERES: STB RV
+        CALL FETCHB
         STB  VN
         LDB  RV
-        STB  ZV
         CALL WRITEVAR
         J    MAIN
 
 ; BRTRUE / BRFALSE - branch on the condition, then carry on
-BRTRUE: DLD  K1
-        STB  COND
+BRTRUE: CLR  COND           ; COND: 0 = true, 80 = false
         J    BRANCH
-BRFALSE: CLR COND
+BRFALSE: COPY K80H, 1, COND
 BRANCH: CALL FETCHB
-        LDB  ZV
         STB  BB
         AND  K40H
         JI   1, BRLONG
@@ -328,6 +280,7 @@ BRANCH: CALL FETCHB
         STB  BOFF
         J    BRTEST
 BRLONG: CALL FETCHB         ; two bytes: 14-bit signed offset
+        STB  ZV
         LDB  BB
         AND  K3FH
         SLB  2
@@ -340,14 +293,9 @@ BRLONG: CALL FETCHB         ; two bytes: 14-bit signed offset
         HSUB K4000H
         STB  BOFF
 BRTEST: LDB  BB             ; branch when the condition matches bit 7
+        HADD COND
         AND  K80H
-        JI   1, BRONF
-        DLD  COND
         JI   1, MAIN
-        J    BRTAKE
-BRONF:  DLD  COND
-        JI   1, BRTAKE
-        J    MAIN
 BRTAKE: HLD  BOFF
         JI   1, ZRFALSE
         HSUB K1
@@ -355,18 +303,14 @@ BRTAKE: HLD  BOFF
         LDB  PCZ
         HADD BOFF
         HSUB K2
-        STB  PCZ
-        CLR  PCC            ; (PC moved: fetch afresh)
-        CLR  PCVAL
-        J    MAIN
+        J    NEWPC
 
 ; ---------------------------------------------------------------------
 ; Calls and returns
 ; ---------------------------------------------------------------------
-ZCALL:  HLD  OP1
-        JI   1, ZCALL0
+; ZCALL: HLD  OP1 is in the dispatch table
+ZCALL:  JI   1, STORERES     ; calling 0 returns false (B is 0)
         CALL FETCHB         ; result variable
-        LDB  ZV
         STB  SVN
         LDB  FPA            ; frame word: old FPA, result variable, return PC
         SLB  8
@@ -411,8 +355,6 @@ ZCPUSH: LDB  ZV
         DINC I
         DDEC NLOC
         J    ZCLOOP
-ZCALL0: CLR  RV             ; calling 0 returns false
-        J    STORERES
 
 ZRTRUE: DLD  K1
         STB  RV
@@ -437,15 +379,14 @@ ZRET:   MOD  FPA
         SRB  8
         STB  FPA
         LDB  RV
-        STB  ZV
         CALL WRITEVAR
         J    MAIN
 
 ; ---------------------------------------------------------------------
 ; 2OP instructions
 ; ---------------------------------------------------------------------
-ZJE:    DLD  K1             ; OP1 equal to any of the others?
-        STB  I
+; ZJE: DLD  K1 is in the dispatch table
+ZJE:    STB  I
 ZJELP:  DLD  I
         DSUB NOPS
         JI   1, BRFALSE
@@ -456,15 +397,15 @@ ZJELP:  DLD  I
         DINC I
         J    ZJELP
 
-ZJL:    LDB  OP1
-        STB  SXA
+; ZJL: LDB  OP1 is in the dispatch table
+ZJL:    STB  SXA
         LDB  OP2
         STB  SXB
         CALL SCMP           ; B := signed OP1 - OP2
         JI   3, BRTRUE
         J    BRFALSE
-ZJG:    LDB  OP1
-        STB  SXA
+; ZJG: LDB  OP1 is in the dispatch table
+ZJG:    STB  SXA
         LDB  OP2
         STB  SXB
         CALL SCMP
@@ -483,29 +424,21 @@ SCMP:   ENTER LSC
         HSUB SXB
 LSC:    WORD 000000000000   ; link (the routine falls into it)
 
-ZDECCHK: LDB OP1
-        STB  VN
-        SET  11
-        CALL READVAR
-        LDB  ZV
+; ZDECCHK: LDB OP1 is in the dispatch table
+ZDECCHK: CALL READVAR11
         HSUB K1
         CALL ICSTORE
         JI   3, BRTRUE      ; branch if now less
         J    BRFALSE
-ZINCCHK: LDB OP1
-        STB  VN
-        SET  11
-        CALL READVAR
-        LDB  ZV
+; ZINCCHK: LDB OP1 is in the dispatch table
+ZINCCHK: CALL READVAR11
         HADD K1
         CALL ICSTORE
         JI   2, BRTRUE      ; branch if now greater
         J    BRFALSE
 ; ICSTORE - write B back to the variable, then compare it with OP2
 ICSTORE: ENTER LIC
-        AND  M4
-        STB  ZV
-        STB  SXA
+        STB  SXA            ; (SCMP takes its low 16 bits)
         CALL WRITEVAR
         UNSET 11
         LDB  OP2
@@ -513,89 +446,78 @@ ICSTORE: ENTER LIC
         CALL SCMP
 LIC:    WORD 000000000000   ; link (the routine falls into it)
 
-ZJIN:   LDB  OP1
-        STB  ON
+; ZJIN: LDB  OP1 is in the dispatch table
+ZJIN:   STB  ON
         CALL OBJADDR
         HADD K4
         STB  ZA
         CALL RDB
-        LDB  ZV
         HSUB OP2
         JI   1, BRTRUE
         J    BRFALSE
 
-ZTEST:  LDB  OP1
-        AND  OP2
+; ZTEST: LDB  OP1 is in the dispatch table
+ZTEST:  AND  OP2
         HSUB OP2
         JI   1, BRTRUE
         J    BRFALSE
 
-ZOR:    LDB  OP2
-        STB  HT
+; ZOR: LDB  OP2 is in the dispatch table
+ZOR:    STB  HT
         LDB  OP1
         OR   HT
-        STB  RV
         J    STORERES
-ZAND:   LDB  OP1
-        AND  OP2
-        STB  RV
+; ZAND: LDB  OP1 is in the dispatch table
+ZAND:   AND  OP2
         J    STORERES
 
-ZTATTR: CALL ATTRADDR
-        CALL RDB
-        LDB  ZV
+; ZTATTR: CALL ATTRADDR is in the dispatch table
+ZTATTR: CALL RDB
         AND  AMASK
         JI   1, BRFALSE
         J    BRTRUE
-ZSATTR: CALL ATTRADDR
-        CALL RDB
+; ZSATTR: CALL ATTRADDR is in the dispatch table
+ZSATTR: CALL RDB
         LDB  AMASK
         STB  HT
         LDB  ZV
         OR   HT
-        STB  ZV
         CALL WRB
         J    MAIN
-ZCATTR: CALL ATTRADDR
-        CALL RDB
+; ZCATTR: CALL ATTRADDR is in the dispatch table
+ZCATTR: CALL RDB
         LDB  KFFH
         HSUB AMASK
         STB  HT
         LDB  ZV
         AND  HT
-        STB  ZV
         CALL WRB
         J    MAIN
 
-ZSTORE: LDB  OP1
-        STB  VN
-        LDB  OP2
-        STB  ZV
+; ZSTORE: LDB  OP1 is in the dispatch table
+ZSTORE: STB  VN
         SET  11
+        LDB  OP2
         CALL WRITEVAR
         UNSET 11
         J    MAIN
 
-ZLOADW: LDB  OP2
-        HADD OP2
+; ZLOADW: LDB  OP2 is in the dispatch table
+ZLOADW: HADD OP2
         HADD OP1
         AND  M4
         STB  ZA
         CALL RDW
-        LDB  ZV
-        STB  RV
         J    STORERES
-ZLOADB: LDB  OP2
-        HADD OP1
+; ZLOADB: LDB  OP2 is in the dispatch table
+ZLOADB: HADD OP1
         AND  M4
         STB  ZA
         CALL RDB
-        LDB  ZV
-        STB  RV
         J    STORERES
 
-ZGPROP: CALL FINDPROP       ; get_prop
-        HLD  PA
+; ZGPROP: CALL FINDPROP is in the dispatch table
+ZGPROP: HLD  PA
         JI   1, ZGPDEF
         CALL PROPLEN
         LDB  PA
@@ -604,9 +526,9 @@ ZGPROP: CALL FINDPROP       ; get_prop
         DSUB K1
         JI   1, ZGPB
         CALL RDW
-        J    ZGPRET
+        J    STORERES
 ZGPB:   CALL RDB
-        J    ZGPRET
+        J    STORERES
 ZGPDEF: LDB  OP2            ; default: word p-1 of the defaults table
         HSUB K1
         STB  HT
@@ -614,32 +536,24 @@ ZGPDEF: LDB  OP2            ; default: word p-1 of the defaults table
         HADD KOBJT
         STB  ZA
         CALL RDW
-ZGPRET: LDB  ZV
-        STB  RV
         J    STORERES
 
-ZGPADDR: CALL FINDPROP
-        LDB  PA
-        STB  RV
+; ZGPADDR: CALL FINDPROP is in the dispatch table
+ZGPADDR: LDB  PA
         J    STORERES
 
-ZADD:   LDB  OP1
-        HADD OP2
+; ZADD: LDB  OP1 is in the dispatch table
+ZADD:   HADD OP2
         AND  M4
-        STB  RV
         J    STORERES
-ZSUB:   LDB  OP1
-        HSUB OP2
+; ZSUB: LDB  OP1 is in the dispatch table
+ZSUB:   HSUB OP2
         AND  M4
-        STB  RV
-        J    STORERES
-ZMUL:   CALL UMUL
         J    STORERES
 
-; UMUL - RV := OP1 x OP2, 16 bits, a hex digit of OP2 at a time
-UMUL:   ENTER LMU
-        CLR  RV
-        DLD  K4
+; ZMUL - OP1 x OP2, 16 bits, a hex digit of OP2 at a time
+; ZMUL: CLR  RV is in the dispatch table
+ZMUL:   DLD  K4
         STB  I
         LDB  OP2
         STB  MY
@@ -668,17 +582,18 @@ UMADD:  HLD  MD
 UMNEXT: DDEC I
         JI   1, UMRET
         J    UMLOOP
-UMRET:  RET  LMU
+UMRET:  LDB  RV
+        J    STORERES
 
 ; ---------------------------------------------------------------------
 ; 1OP instructions
 ; ---------------------------------------------------------------------
-ZJZ:    HLD  OP1
-        JI   1, BRTRUE
+; ZJZ: HLD  OP1 is in the dispatch table
+ZJZ:    JI   1, BRTRUE
         J    BRFALSE
 
-ZGSIB:  DLD  K5             ; get_sibling: byte 5 of the object
-        J    ZGREL
+; ZGSIB: DLD  K5 is in the dispatch table
+ZGSIB:  J    ZGREL
 ZGCHILD: DLD K6             ; get_child: byte 6
 ZGREL:  STB  HT2
         LDB  OP1
@@ -687,76 +602,59 @@ ZGREL:  STB  HT2
         HADD HT2
         STB  ZA
         CALL RDB
-        LDB  ZV
         STB  RV
         CALL FETCHB         ; store it, then branch if it isn't 0
-        LDB  ZV
         STB  VN
         LDB  RV
-        STB  ZV
         CALL WRITEVAR
         HLD  RV
         JI   1, BRFALSE
         J    BRTRUE
-ZGPARENT: LDB OP1
-        STB  ON
+; ZGPARENT: LDB OP1 is in the dispatch table
+ZGPARENT: STB  ON
         CALL OBJADDR
         HADD K4
         STB  ZA
         CALL RDB
-        LDB  ZV
-        STB  RV
         J    STORERES
 
-ZGPLEN: HLD  OP1            ; get_prop_len of the property at OP1
-        JI   1, ZGPL0
+; ZGPLEN: HLD  OP1 is in the dispatch table
+ZGPLEN: JI   1, STORERES
         LDB  OP1
         STB  PA
         CALL PROPLEN
         DLD  PLEN
-        STB  RV
-        J    STORERES
-ZGPL0:  CLR  RV
         J    STORERES
 
-ZINC:   LDB  OP1
-        STB  VN
-        SET  11
-        CALL READVAR
-        LDB  ZV
+; ZINC: LDB  OP1 is in the dispatch table
+ZINC:   CALL READVAR11
         HADD K1
         J    ZINCDEC
-ZDEC:   LDB  OP1
-        STB  VN
-        SET  11
-        CALL READVAR
-        LDB  ZV
+; ZDEC: LDB  OP1 is in the dispatch table
+ZDEC:   CALL READVAR11
         HSUB K1
-ZINCDEC: STB ZV
-        CALL WRITEVAR
+ZINCDEC: CALL WRITEVAR
         UNSET 11
         J    MAIN
 
-ZPADDR: LDB  OP1            ; print_addr
-        STB  PRA
+; ZPADDR: LDB  OP1 is in the dispatch table
+ZPADDR: STB  PRA
         CALL PRINTADDR
         J    MAIN
-ZPPADDR: LDB OP1            ; print_paddr
-        HADD OP1
+; ZPPADDR: LDB OP1 is in the dispatch table
+ZPPADDR: HADD OP1
         STB  PRA
         CALL PRINTADDR
         J    MAIN
 
-ZPOBJ:  LDB  OP1            ; print_obj
-        STB  ON
+; ZPOBJ: LDB  OP1 is in the dispatch table
+ZPOBJ:  STB  ON
         CALL OBJADDR
         HADD K7
         STB  ZA
         CALL RDW            ; property table
-        LDB  ZV
         STB  ZA
         CALL RDB            ; length of the name
-        HLD  ZV
         JI   1, MAIN
         LDB  ZA
         HADD K1
@@ -764,42 +662,32 @@ ZPOBJ:  LDB  OP1            ; print_obj
         CALL PRINTMEM
         J    MAIN
 
-ZRETV:  LDB  OP1
-        STB  RV
+; ZRETV: LDB  OP1 is in the dispatch table
+ZRETV:  STB  RV
         J    ZRET
 
-ZJUMP:  LDB  OP1            ; signed offset
-        HADD K8000H
+; ZJUMP: LDB  OP1 is in the dispatch table
+ZJUMP:  HADD K8000H
         AND  M4
         HSUB K8000H
         HADD PCZ
         HSUB K2
-        STB  PCZ
-        CLR  PCC            ; (PC moved: fetch afresh)
-        CLR  PCVAL
-        J    MAIN
+        J    NEWPC
 
-ZLOAD:  LDB  OP1
-        STB  VN
-        SET  11
-        CALL READVAR
+; ZLOAD: LDB  OP1 is in the dispatch table
+ZLOAD:  CALL READVAR11
         UNSET 11
-        LDB  ZV
-        STB  RV
         J    STORERES
 
-ZNOT:   LDB  KFFFFH
-        HSUB OP1
-        STB  RV
+; ZNOT: LDB  KFFFFH is in the dispatch table
+ZNOT:   HSUB OP1
         J    STORERES
 
 ; ---------------------------------------------------------------------
 ; 0OP instructions
 ; ---------------------------------------------------------------------
-ZPRINT: CALL PRINLINE
-        J    MAIN
-ZPRRET: CALL PRINLINE
-        CLR  CODE
+; ZPRRET: CALL PRINLINE is in the dispatch table
+ZPRRET: CLR  CODE
         CALL OUTC
         J    ZRTRUE
 
@@ -816,23 +704,20 @@ PRINLINE: ENTER LPL
         CALL PRINTS
 LPL:    WORD 000000000000   ; link (the routine falls into it)
 
-ZRETPOP: DDEC SPA
-        MOD  SPA
+; ZRETPOP: DDEC SPA is in the dispatch table
+ZRETPOP: MOD  SPA
         LDB  0
         STB  RV
         J    ZRET
-ZPOP:   DDEC SPA
+; ZNEWLN: CLR  CODE is in the dispatch table
+ZNEWLN: CALL OUTC
         J    MAIN
-ZNEWLN: CLR  CODE
-        CALL OUTC
-        J    MAIN
-ZNOP:   J    MAIN
 
 ; ---------------------------------------------------------------------
 ; VAR instructions
 ; ---------------------------------------------------------------------
-ZSTOREW: LDB OP2
-        HADD OP2
+; ZSTOREW: LDB OP2 is in the dispatch table
+ZSTOREW: HADD OP2
         HADD OP1
         AND  M4
         STB  ZA
@@ -840,30 +725,30 @@ ZSTOREW: LDB OP2
         STB  ZV
         CALL WRW
         J    MAIN
-ZSTOREB: LDB OP2
-        HADD OP1
+; ZSTOREB: LDB OP2 is in the dispatch table
+ZSTOREB: HADD OP1
         AND  M4
         STB  ZA
         LDB  OP3
-        STB  ZV
         CALL WRB
         J    MAIN
-ZPCHAR: LDB  OP1
-        STB  PCH
+; ZPCHAR: LDB  OP1 is in the dispatch table
+ZPCHAR: STB  PCH
         CALL PRCHAR
         J    MAIN
-ZPUSH:  LDB  OP1
-        MOD  SPA
+; ZPUSH: LDB  OP1 is in the dispatch table
+ZPUSH:  MOD  SPA
         STB  0
         DINC SPA
         J    MAIN
-ZPULL:  DDEC SPA
-        MOD  SPA
+; ZPULL: DDEC SPA is in the dispatch table
+ZPULL:  MOD  SPA
         LDB  0
         STB  ZV
         LDB  OP1
         STB  VN
         SET  11
+        LDB  ZV
         CALL WRITEVAR
         UNSET 11
         J    MAIN
@@ -872,30 +757,6 @@ ZPULL:  DDEC SPA
 ; Overlays: rarely used instructions live on the drum and are read into
 ; the IAS at OVLA when wanted. Each stub loads its overlay, then jumps.
 ; ---------------------------------------------------------------------
-XDIV:   CALL OVL1
-        J    ZDIV
-XMOD:   CALL OVL1
-        J    ZMOD
-XRANDOM: CALL OVL1
-        J    ZRANDOM
-XPNUM:  CALL OVL1
-        J    ZPNUM
-XINSERT: CALL OVL2
-        J    ZINSERT
-XREMOVE: CALL OVL2
-        J    ZREMOVE
-XGNPROP: CALL OVL2
-        J    ZGNPROP
-XPUTPROP: CALL OVL2
-        J    ZPUTPROP
-XSREAD: CALL OVL3
-        J    ZSREAD
-XSAVE:  CALL OVL5
-        J    ZSAVE
-XRESTORE: CALL OVL5
-        J    ZRESTORE
-XRESTART: CALL OVL5
-        J    ZRESTART
 OVL1:   ENTER LOVL
         DLD  K1
         J    OVLOAD
@@ -910,18 +771,14 @@ OVL4:   ENTER LOVL
         J    OVLOAD
 OVL5:   ENTER LOVL
         DLD  K5
-OVLOAD: STB  OVN            ; overlay wanted
-        DSUB CUROVL
-        JI   1, OVRET       ; already there
-        MOD  OVN
+OVLOAD: DCMP CUROVL         ; overlay wanted: B
+        JI   1, LOVL        ; already there
+        STB  CUROVL
+        MOD  CUROVL
         LDB  OVLT           ; its drum transfer (OVLT + n)
         STB  OVSLOT
-        DLD  OVN
-        STB  CUROVL
-        J    OVSLOT
-OVRET:  RET  LOVL
 OVSLOT: WORD 000000000000
-        J    OVRET
+LOVL:   WORD 000000000000   ; link (the routine falls into it)
 
 ; ---------------------------------------------------------------------
 ; Stops: quit, restart and unknown opcodes (later stages)
@@ -967,7 +824,7 @@ AA1:    LDB  OA
         HADD HT
         STB  ZA
         LDB  OP2
-        AND  M7
+        AND  K7
         STB  HT
         MOD  HT
         LDB  BITMASK
@@ -980,10 +837,8 @@ FIRSTPROP: ENTER LFP
         HADD K7
         STB  ZA
         CALL RDW
-        LDB  ZV
         STB  ZA
         CALL RDB            ; name length in words
-        LDB  ZV
         HADD ZV
         HADD ZA
         HADD K1
@@ -996,7 +851,6 @@ FINDPROP: ENTER LFI
         STB  ON
         CALL FIRSTPROP
 FILOOP: CALL RDB            ; size byte
-        HLD  ZV
         JI   1, FINONE
         LDB  ZV
         AND  K1FH
@@ -1025,7 +879,6 @@ PROPLEN: ENTER LPN
         HSUB K1
         STB  ZA
         CALL RDB
-        LDB  ZV
         SRB  1
         STB  HT
         MOD  HT
@@ -1045,7 +898,6 @@ MEMPTR: ENTER LMP
         LDB  PRA
         STB  ZA
         CALL RDW
-        LDB  ZV
         AND  K7FFFH
         STB  SIX            ; decimal digits
         DSUB K2000
@@ -1056,26 +908,20 @@ MEMPTR: ENTER LMP
         DLD  SIX            ; 5000-: low half of the names table
         DSUB K5000
         DADD KSTRN
-        STB  DWN
         CALL DRUMWORD
-        LDB  DW
         AND  M6
         STB  TPTR
         RET  LMP
 MPHIGH: DLD  SIX            ; 2000-4999: high half
         DSUB K2000
         DADD KSTRN
-        STB  DWN
         CALL DRUMWORD
-        LDB  DW
         SRB  6
         STB  TPTR
         RET  LMP
 MPINL:  DLD  SIX            ; 0-1999: inline strings, with their length
         DADD KSTRI
-        STB  DWN
         CALL DRUMWORD
-        LDB  DW
         AND  M6
         STB  TPTR
         LDB  DW
@@ -1104,7 +950,6 @@ PRINTADDR: ENTER LPA
         LDB  PRA
         STB  SKEY
         CALL SEARCH
-        LDB  DW
         AND  M6
         STB  TPTR
         CALL PRINTS
@@ -1127,9 +972,7 @@ SEST:   DLD  SI
         J    SENEXT
 SEPROBE: DLD SJ
         DADD STBASE
-        STB  DWN
         CALL DRUMWORD
-        LDB  DW
         MOD  SSH
         SRB  0
         HSUB SKEY
@@ -1146,7 +989,6 @@ SENEXT: DLD  SSTEP
         J    SEST
 SEDONE: DLD  SI
         DADD STBASE
-        STB  DWN
         CALL DRUMWORD
 LSE:    WORD 000000000000   ; link (the routine falls into it)
 
@@ -1159,7 +1001,7 @@ LPC:    WORD 000000000000   ; link (the routine falls into it)
 ZPTR:   ENTER LZP
         LDB  PCH
         SRB  1
-        AND  M7
+        AND  K7
         STB  HT
         MOD  HT
         DLD  HEX16
@@ -1173,14 +1015,11 @@ ZPTR:   ENTER LZP
         STB  TPTR
 LZP:    WORD 000000000000   ; link (the routine falls into it)
 
-; DRUMWORD - DW := drum word DWN (decimal), through print.asm's decade buffer
+; DRUMWORD - B, DW := drum word B (decimal), through print.asm's decade buffer
 DRUMWORD: ENTER LDW
-        LDB  DWN
-        SRB  1
+        SRBC 1              ; B := the decade, C := the word in it
+        STC  TOFF
         STB  DEC
-        LDB  DWN
-        AND  M1
-        STB  TOFF
         CALL LOADDEC
         MOD  TOFF
         LDB  BUF

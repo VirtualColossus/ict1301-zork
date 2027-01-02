@@ -110,6 +110,12 @@ DONE:   CALL FLUSHW
         CALL NEWLINE
         STOP
 PI:     DEC  0
+K1:     DEC  1              ; (zdata.asm has these in the interpreter)
+K6:     DEC  6
+K10:    DEC  10
+K20:    WORD 000000000020
+K40:    DEC  40
+KC0:    WORD 0000000000C0
 `;
 const ptrStart = 1000;
 driver += `        ORG ${ptrStart}\nPTRS:\n` + items.map(([p]) => `        WORD 000000${p}\n`).join('') + '        WORD 000000000000\n';

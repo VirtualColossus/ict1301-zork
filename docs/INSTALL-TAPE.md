@@ -110,7 +110,7 @@ that the import also clears the IAS and all three drums.
 
 While the tape loads, the loader also copies the part of the drum that holds dynamic
 memory (the first 280 decades for Zork I and Zork II, 300 for Zork III) to a spare
-area after the overlays: decades 3000-3279 for Zork I, 3260-3539 for Zork II and
+area after the overlays: decades 3000-3279 for Zork I, 3240-3519 for Zork II and
 3120-3419 for Zork III. **restart** copies it back, 20 decades at a time through the
 page frames (14 or 15 reads and as many writes), empties the page cache and starts
 the game again.
@@ -123,10 +123,14 @@ Otherwise Zork II installs and plays exactly like Zork I: load `zork2-tape.MTF` 
 deck 1 and boot with the **ZORK2BOOT** cards (or the same three console words). Its tape
 has 202 blocks and loads in about 27 seconds. A Zork II save takes 47 blocks, and the
 save header records the release, so a Zork I save tape won't restore into Zork II, or
-the other way round (restore says "Failed.").
+the other way round (restore says "Failed." and the game carries on).
+
+Save tapes made before the January 2027 change to seven page frames don't restore
+either: the saved pages and stack are laid out differently now, so the header starts
+with `ZRK2` instead of `ZORK`, and restore refuses the older ones.
 
 Zork III is the same again: `zork3-tape.MTF` and the **ZORK3BOOT** cards. Its tape has
-197 blocks and loads in about 27 seconds; a save takes 51 blocks.
+198 blocks and loads in about 27 seconds; a save takes 51 blocks.
 
 ## What is on the tape
 
@@ -135,10 +139,10 @@ Zork III is the same again: `zork3-tape.MTF` and the **ZORK3BOOT** cards. Its ta
 | 1 | The loader (24 words). It reads each further block into IAS 1600 and looks at its first word: `C00000 00aaaa` means copy the block into the IAS from `aaaa`; anything else is obeyed as it stands. |
 | 2-151 | The drums: 150 blocks of 20 decades, each led by the `80 1601 20dddd` order that writes it to the drum. |
 | 152-179 | RESTART's copy of dynamic memory: 14 pairs of one-word blocks, `81 1610 20dddd` (read 20 decades of dynamic memory into IAS 1610-1809) and `80 1610 20cccc` (write them to the copy). A one-word block fills only 1600-1601, with its order and end marker, so the words at 1610 are left alone. |
-| 180-188 | The interpreter's IAS words (1,250 of them, 0010-1385), led by `C00000 00aaaa`. |
-| 189 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
+| 180-189 | The interpreter's IAS words (1,130 of them, between 0010 and 1267), led by `C00000 00aaaa`. |
+| 190 | `004010 000000`: a jump to 0010, which loads the abbreviations from the drum and starts Zork. |
 
-The loader and its buffer sit in the IAS the game uses for page frames (1580-1879),
+The loader and its buffer sit in the IAS the game uses for page frames (1460-1879),
 so nothing it loads lands on them. Between blocks it waits for both Read Unit Ready
 and Deck Address Ready before it writes to the drum, since the manual says drum
 transfers must not be obeyed while a tape is moving.

@@ -8,11 +8,9 @@
         ORG  OVLA
 ZDIV:   CALL SDIV
         LDB  DQ
-        STB  RV
         J    STORERES
 ZMOD:   CALL SDIV
         LDB  DR
-        STB  RV
         J    STORERES
 
 ZRANDOM: LDB OP1
@@ -25,11 +23,11 @@ ZRSEED: CLR  HT
         STB  RSEED
         HLD  RSEED
         JI   1, ZRS0
-        CLR  RV
+        SRB  12
         J    STORERES
 ZRS0:   LDB  KRSEED0
         STB  RSEED
-        CLR  RV
+        SRB  12
         J    STORERES
 ZRNDPOS: HLD OP1
         JI   1, ZRSEED
@@ -47,7 +45,6 @@ ZRNDPOS: HLD OP1
         CALL UDIV
         LDB  DR
         HADD K1
-        STB  RV
         J    STORERES
 
 ; SDIV - DQ, DR := signed OP1 div / mod OP2 (truncating)
@@ -209,7 +206,6 @@ ZINSERT: LDB OP1            ; insert_obj O D
         HADD K6
         STB  ZA
         CALL RDB
-        LDB  ZV
         STB  HT2
         LDB  OP1            ; O.parent = D, O.sibling = old child of D
         STB  ON
@@ -217,13 +213,11 @@ ZINSERT: LDB OP1            ; insert_obj O D
         HADD K4
         STB  ZA
         LDB  OP2
-        STB  ZV
         CALL WRB
         LDB  ZA
         HADD K1
         STB  ZA
         LDB  HT2
-        STB  ZV
         CALL WRB
         LDB  OP2            ; D.child = O
         STB  ON
@@ -231,7 +225,6 @@ ZINSERT: LDB OP1            ; insert_obj O D
         HADD K6
         STB  ZA
         LDB  OP1
-        STB  ZV
         CALL WRB
         J    MAIN
 
@@ -247,7 +240,6 @@ OREMOVE: ENTER LOR
         HADD K4
         STB  ZA
         CALL RDB
-        HLD  ZV
         JI   1, ORRET       ; no parent
         LDB  ZV
         STB  RPAR
@@ -255,7 +247,6 @@ OREMOVE: ENTER LOR
         HADD K5
         STB  ZA
         CALL RDB
-        LDB  ZV
         STB  RSIB
         LDB  RPAR           ; first child of the parent?
         STB  ON
@@ -263,7 +254,6 @@ OREMOVE: ENTER LOR
         HADD K6
         STB  ZA
         CALL RDB
-        LDB  ZV
         HSUB RON
         JI   1, ORFIRST
 ORWALK: LDB  ZV             ; walk the siblings to the one before
@@ -272,25 +262,23 @@ ORWALK: LDB  ZV             ; walk the siblings to the one before
         HADD K5
         STB  ZA
         CALL RDB
-        LDB  ZV
         HSUB RON
         JI   1, ORLINK
         J    ORWALK
 ORFIRST: ;ZA is the parent's child byte
 ORLINK: LDB  RSIB
-        STB  ZV
         CALL WRB
         LDB  RON            ; parent and sibling := 0
         STB  ON
         CALL OBJADDR
         HADD K4
         STB  ZA
-        CLR  ZV
+        SRB  12             ; (B := 0)
         CALL WRB
         LDB  ZA
         HADD K1
         STB  ZA
-        CLR  ZV
+        SRB  12             ; (B := 0)
         CALL WRB
 ORRET:  LDB  RON
         STB  ON
@@ -308,9 +296,7 @@ ZGNFIRST: LDB OP1
         STB  ON
         CALL FIRSTPROP
 ZGNRD:  CALL RDB
-        LDB  ZV
         AND  K1FH
-        STB  RV
         J    STORERES
 
 ZPUTPROP: CALL FINDPROP
@@ -324,7 +310,8 @@ ZPUTPROP: CALL FINDPROP
         JI   1, ZPPB
         CALL WRW
         J    MAIN
-ZPPB:   CALL WRB
+ZPPB:   LDB  OP3
+        CALL WRB
         J    MAIN
 
 RON:    WORD 000000000000
@@ -343,7 +330,6 @@ ZSREAD: CALL FLUSHW
         LDB  OP1            ; text buffer: byte 0 is its size
         STB  ZA
         CALL RDB
-        LDB  ZV
         HSUB K1
         STB  MAXC           ; room for this many characters
         CLR  NCH
@@ -371,7 +357,6 @@ SRSTORE: LDB OP1            ; into the text buffer, from byte 1
         HADD K1
         STB  ZA
         LDB  ZC
-        STB  ZV
         CALL WRB
         LDB  NCH
         HADD K1
@@ -385,7 +370,7 @@ SRENTER: LDB OP1            ; ACCEPT: end the text with 0
         HADD NCH
         HADD K1
         STB  ZA
-        CLR  ZV
+        SRB  12             ; (B := 0)
         CALL WRB
         CALL NEWLINE
         CALL OVL4           ; the tokeniser replaces this overlay...
@@ -458,9 +443,7 @@ ECHO:   ENTER LEC
         STB  PCH
         CALL ZPTR
         DLD  TPTR
-        STB  DWN
         CALL DRUMWORD
-        LDB  DW
         STB  ECW
 ECLOOP: LDB  ECW
         AND  M2
@@ -510,7 +493,6 @@ SP5:    WORD 000000000000   ; 1301 codes 50-59: (50), $ % ) - ( / . @ ,
 ZTOKEN: LDB  OP2            ; parse buffer: byte 0 is its size in words
         STB  ZA
         CALL RDB
-        LDB  ZV
         STB  MAXW
         CLR  NW
         LDB  OP2
@@ -571,7 +553,6 @@ TKDONE: LDB  OP2            ; number of words
         HADD K1
         STB  ZA
         LDB  NW
-        STB  ZV
         CALL WRB
         J    MAIN
 
@@ -581,7 +562,6 @@ GETC:   ENTER LGC
         HADD P
         STB  ZA
         CALL RDB
-        LDB  ZV
         STB  C
         RET  LGC
 
@@ -737,7 +717,6 @@ EMENC:  LDB  ZCS            ; first word: z0 x 1024 + z1 x 32 + z2
         LDB  KEY
         STB  SKEY
         CALL SEARCH
-        LDB  DW
         SRB  4
         HSUB KEY
         JI   1, EMFOUND
@@ -755,13 +734,11 @@ EMWR:   LDB  PE             ; entry: address, length, position
         HADD K2
         STB  ZA
         LDB  WLN
-        STB  ZV
         CALL WRB
         LDB  PE
         HADD K3
         STB  ZA
         LDB  WST
-        STB  ZV
         CALL WRB
         LDB  PE
         HADD K4
@@ -827,7 +804,7 @@ K7BH:   WORD 00000000007B
 ; Overlay 5: save, restore, restart
 ;
 ; A saved game goes on the magnetic tape on deck SVDECK (2), which needs a
-; writing ring. SAVE rewinds it and writes 46 blocks: a header (ZORK and
+; writing ring. SAVE rewinds it and writes 46 blocks: a header (ZRK2 and
 ; the release, the PC at the save instruction's branch, FPA, SPA, the
 ; random seed, then the Z-machine stack), then the 45 pages of dynamic
 ; memory, 52 words each. RESTORE rewinds and reads them back.
@@ -895,15 +872,16 @@ SVSL:   WORD 000000000000
 
 ZRESTORE: JI 82, RSRDY          ; the save deck ready?
         J    BRFALSE
-RSRDY:  CALL REWIND
+RSRDY:  CALL MEMFLUSH           ; (the header goes over a page frame, so the
+        CALL REWIND             ;  drum must hold the game, even if this fails)
         DBL  390022, HBUF       ; the header block
         CALL TWAITR
         LDB  HBUF
         HSUB KMAGIC
         JI   1, RSOK
-        J    BRFALSE            ; not a Zork save tape
-RSOK:   CALL MEMFLUSH           ; (nothing of the old game is kept, but the
-        CLR  SVP                ;  cache must not write over what is read)
+        CALL CACHEOFF           ; not this game's save tape: carry on, with
+        J    BRFALSE            ;  the pages read afresh from the drum
+RSOK:   CLR  SVP
 RSPAGE: DBL  390022, FRAMES     ; each page: tape -> frame 0 -> drum
         CALL TWAITR
         CALL PDEC7
@@ -950,10 +928,7 @@ ZRESTART: CALL RESETMEM
         DADD K1
         STB  SPA
         LDB  KINITPC
-        STB  PCZ
-        CLR  PCC
-        CLR  PCVAL
-        J    MAIN
+        J    NEWPC
 
 ; RESETMEM - dynamic memory back to the game as loaded, from the copy the
 ; installation tape put on the drum after the overlays (KCOPY): KNRB runs of
